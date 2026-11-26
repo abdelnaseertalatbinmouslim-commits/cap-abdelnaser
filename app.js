@@ -10,7 +10,7 @@ const toast = m => { const t = $('#toast'); t.textContent = m; t.classList.add('
 const fail = e => { console.warn(e); toast((e && e.message ? e.message : 'حصلت مشكلة')); };
 const run = fn => async (...a) => { try { await fn(...a); } catch (e) { fail(e); } };
 const fmtD = s => s ? new Date(s).toLocaleDateString('ar-EG', { day: 'numeric', month: 'short' }) : '';
-const ST = { pending: 'في الانتظار', code_verified: 'مستني موافقتك', active: 'مفعّل', rejected: 'مرفوض', blocked: 'مقفول' };
+const ST = { pending: 'في انتظار الموافقة', code_verified: 'في انتظار الموافقة', active: 'مفعّل', rejected: 'مرفوض', blocked: 'مقفول' };
 const badge = s => h('span', { class: 'badge b-' + s }, ST[s] || s);
 const avatar = (p, big) => p && p.avatar ? h('img', { class: 'av' + (big ? ' lg' : ''), src: p.avatar, alt: '' }) : h('div', { class: 'av' + (big ? ' lg' : '') }, (p && p.full_name || '?').trim()[0]);
 const isStaff = u => u && (u.role === 'owner' || u.role === 'admin') && u.status === 'active';
@@ -44,7 +44,7 @@ function settings() {
   modal([h('h2', {}, h('span', { class: 'hi' }, ic('gear', 22)), 'الإعدادات'),
     sw('الوضع الليلي', document.documentElement.dataset.theme !== 'light', n => setTheme(n ? 'dark' : 'light')),
     sw('توفير الداتا (من غير فيديو وحركة)', isLite(), n => { store.set('lite', n ? '1' : '0'); applyMedia(); }),
-    h('a', { class: 'btn wa', style: 'margin-top:14px;display:flex;justify-content:center', href: waLink(), target: '_blank', rel: 'noopener' }, ic('chat', 18), 'الدعم على واتساب'),
+    deferred && h('button', { class: 'btn sec', style: 'margin-top:14px;display:flex;width:100%', onclick: run(async () => { closeModal(); await installApp(); }) }, ic('arrow', 18), 'تثبيت التطبيق'), h('a', { class: 'btn wa', style: 'margin-top:14px;display:flex;justify-content:center', href: waLink(), target: '_blank', rel: 'noopener' }, ic('chat', 18), 'الدعم على واتساب'),
     h('button', { class: 'btn sec sm', style: 'margin-top:12px', onclick: closeModal }, 'إغلاق')]);
 }
 const waLink = () => 'https://wa.me/' + WA + '?text=' + encodeURIComponent('أهلا كابتن عبد الناصر، محتاج مساعدة بخصوص المنصة');
@@ -108,7 +108,7 @@ function authForm(signup) {
   mount(h('div', { class: 'wrap' }, h('div', { class: 'card form auth', 'data-tilt': 0 },
     h('div', { class: 'ah' }, h('div', { class: 'photo sm' }, h('i', { class: 'orbit' }), h('img', { src: 'assets/owner.webp', alt: OWNER, width: 96, height: 96 })), h('div', { class: 'at' }, OWNER), h('h2', {}, signup ? 'إنشاء حساب طالب' : 'أهلا بعودتك'), h('div', { class: 'mut' }, signup ? 'سجّل بياناتك وهتوصلك الموافقة من الكابتن' : 'سجّل دخولك لمتابعة كورساتك')),
     signup && field('الاسم', inp('user', nm)), field('رقم التليفون', inp('phone', ph)), field('كلمة السر', inp('lock', pw, eye)), er, btn,
-    signup && h('div', { class: 'note' }, 'بعد التسجيل هيظهرلك كود طويل. ابعته للكابتن، وهو اللي يوافق على حسابك.'),
+    signup && h('div', { class: 'note' }, 'بعد التسجيل، الكابتن بيراجع بياناتك ويفعّل حسابك. وتدخل بعد كده برقمك وكلمة السر بس.'),
     h('div', { class: 'alt' }, signup ? 'عندك حساب؟ ' : 'ملكش حساب؟ ', h('a', { href: signup ? '#/login' : '#/signup' }, signup ? 'ادخل' : 'سجّل دلوقتي')),
     h('a', { class: 'back', href: '#/' }, ic('home', 16), 'الرئيسية'))), foot());
 }
@@ -149,11 +149,11 @@ async function student() {
   function tabBar(ts, on) { const bar = h('div', { class: 'tabs' }); const paint = () => bar.replaceChildren(...ts.map(([k, l]) => h('button', { class: 'tab' + (k === view ? ' on' : ''), onclick: () => { on(k); paint(); } }, ic(TI[k], 16), l))); paint(); return bar; }
 }
 function gate() {
-  const code = h('input', { placeholder: 'XXXX-XXXX-XXXX', style: 'direction:ltr;text-align:center', autocapitalize: 'characters' }), er = h('div', { class: 'err' });
-  const msg = { pending: 'ابعت الكود الطويل اللي معاك للكابتن، أو اكتبه هنا لو هو إداك كود تأكيد.', code_verified: 'الكود اتأكد. مستني موافقة الكابتن على حسابك.', rejected: 'تم رفض الحساب. تواصل مع الكابتن.', blocked: 'الحساب مقفول. تواصل مع الكابتن.' }[user.status];
-  mount(h('div', { class: 'wrap' }, h('div', { class: 'card form', 'data-tilt': 1 }, h('h2', {}, 'حسابك لسه مش مفعّل'), h('div', {}, badge(user.status)), h('p', {}, msg),
-    user.status === 'pending' && [field('كود التأكيد', code), er, h('button', { class: 'btn', style: 'width:100%;margin-top:12px', onclick: run(async () => { try { await api.verifyCode(code.value); user = await api.me(); student(); } catch (e) { er.textContent = e.message; } }) }, 'تأكيد')],
-    h('button', { class: 'btn sec sm', style: 'margin-top:14px', onclick: run(async () => { user = await api.me(); isStaff(user) ? go('admin') : student(); }) }, 'تحديث الحالة'))), foot());
+  const msg = { pending: 'تم إنشاء حسابك. الكابتن هيراجع بياناتك ويفعّل الحساب. اضغط تحديث الحالة بعد شوية، أو كلّم الكابتن عشان يسرّع التفعيل.', code_verified: 'تم إنشاء حسابك. مستني موافقة الكابتن.', rejected: 'تم رفض الحساب. تواصل مع الكابتن.', blocked: 'الحساب مقفول. تواصل مع الكابتن.' }[user.status];
+  mount(h('div', { class: 'wrap' }, h('div', { class: 'card form auth', 'data-tilt': 0 }, h('div', { class: 'ah' }, h('div', { class: 'tic c', style: 'width:64px;height:64px' }, ic('clock', 30)), h('h2', { style: 'margin-top:10px' }, 'حسابك في انتظار الموافقة'), h('div', {}, badge(user.status))), h('p', { class: 'mut', style: 'text-align:center' }, msg),
+    h('button', { class: 'btn big', onclick: run(async () => { user = await api.me(); isStaff(user) ? go('admin') : student(); }) }, 'تحديث الحالة', ic('arrow', 18)),
+    h('a', { class: 'btn wa big', href: waLink(), target: '_blank', rel: 'noopener' }, ic('chat', 18), 'كلّم الكابتن على واتساب'),
+    h('button', { class: 'btn sec sm', style: 'margin:14px auto 0;display:flex', onclick: run(async () => { await api.signOut(); user = null; go(''); }) }, ic('out', 16), 'خروج'))), foot());
 }
 const lessonRow = l => { const emb = toEmbed(l.url); const box = h('div', {}); const row = h('div', { class: 'lesson' }, h('span', {}, ic(l.kind === 'pdf' ? 'file' : 'play', 20)), h('b', { style: 'flex:1' }, l.title), emb ? h('button', { class: 'btn sm', onclick: () => { box.firstChild ? box.replaceChildren() : box.append(h('iframe', { class: 'frame', src: emb, allowfullscreen: true, loading: 'lazy', referrerpolicy: 'no-referrer' })); } }, 'شغّل') : null, h('a', { class: 'btn sm sec', href: l.url, target: '_blank', rel: 'noopener noreferrer' }, 'فتح')); return h('div', {}, row, box); };
 async function sCourses() { const cs = await api.courses(); if (!cs.length) return h('div', { class: 'note' }, 'مفيش كورسات لسه. هتظهر هنا أول ما الكابتن يضيفها.'); return h('div', { class: 'grid' }, cs.map(c => h('div', { class: 'card', 'data-tilt': 1, 'data-spin': 0 }, h('h3', {}, c.title), h('div', { class: 'mut' }, c.description), h('button', { class: 'btn sm', style: 'margin-top:10px', onclick: run(async () => { const ls = await api.lessons(c.id); modal([h('h2', {}, c.title), ls.length ? ls.map(lessonRow) : h('p', { class: 'mut' }, 'مفيش محتوى لسه.'), h('button', { class: 'btn sec sm', onclick: closeModal }, 'إغلاق')]); }) }, 'افتح')))); }
@@ -201,9 +201,9 @@ async function admin() {
 const redraw = () => window._redraw && window._redraw();
 async function aPend() {
   const ps = await api.pending(); if (!ps.length) return h('div', { class: 'note' }, 'مفيش طلبات جديدة.');
-  return h('div', {}, h('div', { class: 'note' }, 'قارن الكود اللي الطالب بعتهولك بالكود اللي قدامك قبل ما توافق. الكود بينتهي بعد ٣ أيام و٥ محاولات غلط بتقفله.'),
-    ps.map(p => h('div', { class: 'card', style: 'margin-bottom:10px' }, h('div', { class: 'row' }, h('b', {}, p.full_name), h('span', { style: 'direction:ltr' }, p.phone), badge(p.status), p.on_roster && h('span', { class: 'chip' }, 'في كشف الأسماء')), h('div', { class: 'code' }, p.approval_code || '—'),
-      h('div', { class: 'row' }, h('button', { class: 'btn sm', onclick: run(async () => { await api.decide(p.id, 'active'); toast('تم التفعيل'); redraw(); }) }, 'موافقة'), h('button', { class: 'btn sm bad', onclick: run(async () => { await api.decide(p.id, 'rejected'); redraw(); }) }, 'رفض'), h('button', { class: 'btn sm sec', onclick: run(async () => { await api.regen(p.id); redraw(); }) }, 'كود جديد')))));
+  return h('div', {}, h('div', { class: 'note' }, 'راجع الاسم والرقم قبل الموافقة. الطلاب اللي في كشف الأسماء متعلمين بـ "في كشف الأسماء".'),
+    ps.map(p => h('div', { class: 'card', style: 'margin-bottom:10px' }, h('div', { class: 'row' }, h('b', {}, p.full_name), h('span', { style: 'direction:ltr' }, p.phone), badge(p.status), p.on_roster && h('span', { class: 'chip' }, 'في كشف الأسماء')),
+      h('div', { class: 'row' }, h('button', { class: 'btn sm', onclick: run(async () => { await api.decide(p.id, 'active'); toast('تم التفعيل'); redraw(); }) }, 'موافقة'), h('button', { class: 'btn sm bad', onclick: run(async () => { await api.decide(p.id, 'rejected'); redraw(); }) }, 'رفض')))));
 }
 async function aStuds() {
   const ss = await api.students(), q = h('input', { placeholder: 'ابحث بالاسم أو الرقم' }), list = h('div', {});
@@ -273,6 +273,26 @@ function aMe(owner) {
   const ph = h('input', { placeholder: 'رقم جديد (01…)', style: 'direction:ltr' });
   return h('div', {}, profileView(true), owner && h('div', { class: 'card', style: 'margin-top:12px' }, h('h3', {}, 'تغيير رقم الدخول'), ph, h('button', { class: 'btn sec sm', style: 'margin-top:8px', onclick: run(async () => { if (!confirm('هتدخل بالرقم الجديد من دلوقتي. متأكد؟')) return; await api.changePhone(ph.value); await api.signOut(); user = null; toast('ادخل بالرقم الجديد'); go('login'); }) }, 'تغيير')));
 }
+
+
+// ---------- PWA: service worker + install banner ----------
+let deferred = null; const standalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+const ios = /iphone|ipad|ipod/i.test(navigator.userAgent) && !window.MSStream;
+async function installApp() { if (!deferred) return false; deferred.prompt(); const r = await deferred.userChoice.catch(() => ({})); deferred = null; document.querySelector('.ibar')?.remove(); return r.outcome === 'accepted'; }
+function installBanner() {
+  if (standalone() || document.querySelector('.ibar')) return;
+  const t = +store.get('inst_no') || 0; if (Date.now() - t < 7 * 864e5) return;
+  const close = () => { store.set('inst_no', Date.now()); bar.remove(); };
+  const bar = h('div', { class: 'ibar' }, h('img', { src: 'icons/icon-192.png', alt: '', width: 44, height: 44 }),
+    h('div', { class: 'it' }, h('b', {}, 'ثبّت تطبيق الكابتن'), h('span', {}, ios && !deferred ? 'اضغط زرار المشاركة ثم "إضافة إلى الشاشة الرئيسية"' : 'افتحه من شاشة موبايلك أو الكمبيوتر بدون متصفح')),
+    !ios || deferred ? h('button', { class: 'btn sm', onclick: run(async () => { await installApp(); }) }, ic('arrow', 16), 'تثبيت') : null,
+    h('button', { class: 'dx', 'aria-label': 'close', onclick: close }, ic('x', 18)));
+  document.body.append(bar);
+}
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferred = e; setTimeout(installBanner, 2500); });
+addEventListener('appinstalled', () => { deferred = null; document.querySelector('.ibar')?.remove(); });
+if (ios) addEventListener('load', () => setTimeout(installBanner, 4000), { once: true });
+if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => { }), { once: true });
 
 // ---------- router ----------
 async function route() {

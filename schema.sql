@@ -95,9 +95,9 @@ end $$;
 create function public.handle_new_user() returns trigger language plpgsql security definer set search_path=public as $$
 declare ph text := split_part(new.email,'@',1);
 begin
-  insert into public.profiles(id, phone, full_name, approval_code, code_expires_at, on_roster)
-  values (new.id, ph, left(coalesce(new.raw_user_meta_data->>'full_name','student'),80), public.gen_code(),
-          now() + interval '3 days', exists (select 1 from public.roster r where r.phone=ph));
+  insert into public.profiles(id, phone, full_name, on_roster)
+  values (new.id, ph, left(coalesce(new.raw_user_meta_data->>'full_name','student'),80),
+          exists (select 1 from public.roster r where r.phone=ph));
   update public.results set student_id=new.id where phone=ph and student_id is null;
   return new;
 end $$;
