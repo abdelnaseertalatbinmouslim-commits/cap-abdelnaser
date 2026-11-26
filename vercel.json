@@ -1,4 +1,4 @@
 {"headers":[
-{"source":"/(.*)","headers":[{"key":"X-Content-Type-Options","value":"nosniff"},{"key":"Referrer-Policy","value":"same-origin"},{"key":"Content-Security-Policy","value":"default-src 'self'; script-src 'self'; style-src 'self' https://fonts.googleapis.com 'unsafe-inline'; font-src https://fonts.gstatic.com; img-src 'self' data:; media-src 'self'; manifest-src 'self'; worker-src 'self'; frame-src https://www.youtube-nocookie.com https://drive.google.com; connect-src 'self' https://*.supabase.co"}]},
+{"source":"/(.*)","headers":[{"key":"X-Content-Type-Options","value":"nosniff"},{"key":"Referrer-Policy","value":"same-origin"},{"key":"Content-Security-Policy","value":"default-src 'self'; script-src 'self'; style-src 'self' https://fonts.googleapis.com 'unsafe-inline'; font-src https://fonts.gstatic.com; img-src 'self' data: https:; media-src 'self' https:; manifest-src 'self'; worker-src 'self'; frame-src https:; connect-src 'self' https://*.supabase.co"}]},
 {"source":"/(assets|vendor|icons)/(.*)","headers":[{"key":"Cache-Control","value":"public, max-age=604800"}]},
 {"source":"/sw.js","headers":[{"key":"Cache-Control","value":"no-cache"}]}]}

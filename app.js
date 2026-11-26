@@ -17,7 +17,7 @@ const isStaff = u => u && (u.role === 'owner' || u.role === 'admin') && u.status
 function modal(content) { const m = $('#modal'); m.replaceChildren(h('div', { class: 'card' }, content)); m.classList.remove('hidden'); m.onclick = e => { if (e.target === m) closeModal(); }; }
 function closeModal() { $('#modal').classList.add('hidden'); $('#modal').replaceChildren(); }
 const field = (l, i) => h('div', {}, h('label', {}, l), i);
-const toEmbed = u => { try { const x = new URL(u); if (/youtube\.com$|youtu\.be$/.test(x.hostname.replace('www.', ''))) { const id = x.hostname.includes('youtu.be') ? x.pathname.slice(1) : x.searchParams.get('v'); if (id) return 'https://www.youtube-nocookie.com/embed/' + encodeURIComponent(id); } if (x.hostname === 'drive.google.com') { const m = x.pathname.match(/\/d\/([^/]+)/); if (m) return 'https://drive.google.com/file/d/' + m[1] + '/preview'; } } catch (e) { } return null; };
+const toEmbed = u => { try { const x = new URL(u), hn = x.hostname.replace('www.', ''); if (/youtube\.com$|youtu\.be$/.test(hn)) { const id = hn.includes('youtu.be') ? x.pathname.slice(1) : (x.searchParams.get('v') || (x.pathname.match(/\/(?:embed|shorts|live)\/([^/?]+)/) || [])[1]); if (id) return { t: 'f', src: 'https://www.youtube-nocookie.com/embed/' + encodeURIComponent(id) + '?rel=0&modestbranding=1&playsinline=1' }; } if (hn === 'drive.google.com') { const m = x.pathname.match(/\/d\/([^/]+)/) || (x.searchParams.get('id') ? [0, x.searchParams.get('id')] : null); if (m) return { t: 'f', src: 'https://drive.google.com/file/d/' + m[1] + '/preview' }; } if (hn === 'vimeo.com') { const m = x.pathname.match(/\/(\d+)/); if (m) return { t: 'f', src: 'https://player.vimeo.com/video/' + m[1] }; } if (/\.(mp4|webm|ogg|m4v|mov)$/i.test(x.pathname)) return { t: 'v', src: u }; if (/\.(mp3|m4a|wav|aac)$/i.test(x.pathname)) return { t: 'a', src: u }; if (/\.(png|jpe?g|webp|gif)$/i.test(x.pathname)) return { t: 'i', src: u }; if (/\.(pdf|docx?|pptx?|xlsx?)$/i.test(x.pathname)) return { t: 'f', src: 'https://docs.google.com/viewer?embedded=true&url=' + encodeURIComponent(u) }; return { t: 'f', src: u }; } catch (e) { } return null; };
 const goodUrl = u => /^https:\/\/[^\s]+$/.test(u);
 let user = null, view = '';
 
@@ -40,6 +40,26 @@ addEventListener('load', () => setTimeout(() => { const l = document.createEleme
 
 const clock = () => { const t = h('b', { class: 'ck-t' }), d = h('span', { class: 'ck-d' }); const tick = () => { const n = new Date(); t.textContent = n.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', second: '2-digit' }); d.textContent = n.toLocaleDateString('ar-EG-u-nu-latn', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }); }; tick(); const id = setInterval(() => { if (!t.isConnected) return clearInterval(id); tick(); }, 1000); return h('div', { class: 'clock' }, ic('clock', 18), h('div', {}, t, d)); };
 const sw = (label, on, fn) => { const b = h('button', { class: 'sw' + (on ? ' on' : ''), role: 'switch', 'aria-checked': on ? 'true' : 'false', onclick: () => { const n = !b.classList.contains('on'); b.classList.toggle('on', n); b.setAttribute('aria-checked', n); fn(n); } }, h('i', {})); return h('div', { class: 'srow' }, h('span', {}, label), b); };
+// Web push: permission is asked from a button (required on iPhone), the subscription is saved for the signed-in student.
+const VAPID = 'BGSm8IiRu8lNF2WLI9-VkfF_YnrMkWZZ1fe0HJ8dC-UTNR4g3yo9pvxGTKsn4tma5PMBehhDzr5moteZmX2nO4c';
+const pushOK = () => LIVE && 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+const b64u = s => { const p = '='.repeat((4 - s.length % 4) % 4), r = atob((s + p).replace(/-/g, '+').replace(/_/g, '/')); return Uint8Array.from(r, c => c.charCodeAt(0)); };
+async function pushSubscribe(ask) {
+  if (!pushOK()) return false;
+  if (Notification.permission === 'default' && ask) await Notification.requestPermission();
+  if (Notification.permission !== 'granted') return false;
+  const reg = await navigator.serviceWorker.ready; let sub = await reg.pushManager.getSubscription();
+  if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64u(VAPID) });
+  await api.savePush(sub); return true;
+}
+function pushBanner() {
+  if (!pushOK() || Notification.permission === 'denied') return null;
+  if (Notification.permission === 'granted') { pushSubscribe(false).catch(() => { }); return null; }
+  const b = h('div', { class: 'note', style: 'display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:12px' }, h('span', { style: 'flex:1' }, 'فعّل الإشعارات عشان توصلك رسايل الكابتن والاختبارات على الجهاز.'),
+    h('button', { class: 'btn sm', onclick: async () => { try { if (await pushSubscribe(true)) { b.remove(); toast('تم تفعيل الإشعارات'); } else toast('الإشعارات مش متفعلة'); } catch (e) { toast('تعذر التفعيل: ' + e.message); } } }, 'تفعيل'));
+  return b;
+}
+
 function settings() {
   modal([h('h2', {}, h('span', { class: 'hi' }, ic('gear', 22)), 'الإعدادات'),
     sw('الوضع الليلي', document.documentElement.dataset.theme !== 'light', n => setTheme(n ? 'dark' : 'light')),
@@ -145,7 +165,7 @@ async function student() {
     body.replaceChildren(h('div', { class: 'loader' }));
     try { const c = await ({ courses: sCourses, items: sItems, exams: sExams, results: sResults, notifs: sNotifs, support: sSupport, profile: () => profileView(false) })[view](); body.replaceChildren(c); tilt(body); } catch (e) { body.replaceChildren(h('div', { class: 'note' }, 'مقدرناش نحمّل الصفحة: ' + e.message)); }
   };
-  mount(h('div', { class: 'wrap' }, sideNav(tabs, () => draw()), body), foot()); draw();
+  mount(h('div', { class: 'wrap' }, sideNav(tabs, () => draw()), h('div', {}, pushBanner(), body)), foot()); draw();
   function tabBar(ts, on) { const bar = h('div', { class: 'tabs' }); const paint = () => bar.replaceChildren(...ts.map(([k, l]) => h('button', { class: 'tab' + (k === view ? ' on' : ''), onclick: () => { on(k); paint(); } }, ic(TI[k], 16), l))); paint(); return bar; }
 }
 function gate() {
@@ -155,7 +175,7 @@ function gate() {
     h('a', { class: 'btn wa big', href: waLink(), target: '_blank', rel: 'noopener' }, ic('chat', 18), 'كلّم الكابتن على واتساب'),
     h('button', { class: 'btn sec sm', style: 'margin:14px auto 0;display:flex', onclick: run(async () => { await api.signOut(); user = null; go(''); }) }, ic('out', 16), 'خروج'))), foot());
 }
-const lessonRow = l => { const emb = toEmbed(l.url); const box = h('div', {}); const row = h('div', { class: 'lesson' }, h('span', {}, ic(l.kind === 'pdf' ? 'file' : 'play', 20)), h('b', { style: 'flex:1' }, l.title), emb ? h('button', { class: 'btn sm', onclick: () => { box.firstChild ? box.replaceChildren() : box.append(h('iframe', { class: 'frame', src: emb, allowfullscreen: true, loading: 'lazy', referrerpolicy: 'no-referrer' })); } }, 'شغّل') : null, h('a', { class: 'btn sm sec', href: l.url, target: '_blank', rel: 'noopener noreferrer' }, 'فتح')); return h('div', {}, row, box); };
+const lessonRow = l => { const emb = toEmbed(l.url); const box = h('div', {}); const open = () => { if (box.firstChild) return box.replaceChildren(); const p = emb.t === 'v' ? h('video', { class: 'frame', src: emb.src, controls: true, playsinline: true, preload: 'metadata', controlslist: 'nodownload' }) : emb.t === 'a' ? h('audio', { src: emb.src, controls: true, preload: 'metadata', style: 'width:100%' }) : emb.t === 'i' ? h('img', { src: emb.src, loading: 'lazy', style: 'max-width:100%;border-radius:12px' }) : h('iframe', { class: 'frame', src: emb.src, allowfullscreen: true, allow: 'fullscreen; autoplay; encrypted-media; picture-in-picture', loading: 'lazy', referrerpolicy: 'no-referrer' }); box.append(p); }; const row = h('div', { class: 'lesson' }, h('span', {}, ic(l.kind === 'pdf' ? 'file' : 'play', 20)), h('b', { style: 'flex:1' }, l.title), emb ? h('button', { class: 'btn sm', onclick: open }, 'شغّل') : null); return h('div', {}, row, box); };
 async function sCourses() { const cs = await api.courses(); if (!cs.length) return h('div', { class: 'note' }, 'مفيش كورسات لسه. هتظهر هنا أول ما الكابتن يضيفها.'); return h('div', { class: 'grid' }, cs.map(c => h('div', { class: 'card', 'data-tilt': 1, 'data-spin': 0 }, h('h3', {}, c.title), h('div', { class: 'mut' }, c.description), h('button', { class: 'btn sm', style: 'margin-top:10px', onclick: run(async () => { const ls = await api.lessons(c.id); modal([h('h2', {}, c.title), ls.length ? ls.map(lessonRow) : h('p', { class: 'mut' }, 'مفيش محتوى لسه.'), h('button', { class: 'btn sec sm', onclick: closeModal }, 'إغلاق')]); }) }, 'افتح')))); }
 async function sItems() { const it = await api.myItems(); return it.length ? h('div', { class: 'card' }, it.map(i => h('div', {}, lessonRow(i), i.note && h('div', { class: 'mut', style: 'margin:0 10px' }, i.note)))) : h('div', { class: 'note' }, 'مفيش ملفات مبعوتة ليك لسه.'); }
 async function sExams() {
