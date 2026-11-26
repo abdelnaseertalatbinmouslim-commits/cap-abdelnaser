@@ -1,11 +1,13 @@
 import { api, LIVE, normPhone, hasSession } from './api.js';
 import { tilt } from './fx.js';
+import { ic } from './icons.js';
+const OWNER = 'Captain Abdelnaser Talaat Abdelnaser', WA = '201098227150';
 const NAME = (window.APP_CONFIG || {}).PLATFORM_NAME || 'منصة الكابتن عبد الناصر';
 const $ = s => document.querySelector(s), app = $('#app');
 // safe DOM builder: text is always textContent, never innerHTML
 const h = (t, a = {}, ...k) => { const e = document.createElement(t); for (const [n, v] of Object.entries(a || {})) { if (v == null || v === false) continue; if (n === 'class') e.className = v; else if (n.startsWith('on')) e.addEventListener(n.slice(2), v); else if (n === 'value') e.value = v; else e.setAttribute(n, v === true ? '' : v); } for (const c of k.flat(Infinity)) if (c != null && c !== false) e.append(c.nodeType ? c : document.createTextNode(c)); return e; };
 const toast = m => { const t = $('#toast'); t.textContent = m; t.classList.add('show'); clearTimeout(toast.i); toast.i = setTimeout(() => t.classList.remove('show'), 3400); };
-const fail = e => { console.warn(e); toast('⚠️ ' + (e && e.message ? e.message : 'حصلت مشكلة')); };
+const fail = e => { console.warn(e); toast((e && e.message ? e.message : 'حصلت مشكلة')); };
 const run = fn => async (...a) => { try { await fn(...a); } catch (e) { fail(e); } };
 const fmtD = s => s ? new Date(s).toLocaleDateString('ar-EG', { day: 'numeric', month: 'short' }) : '';
 const ST = { pending: 'في الانتظار', code_verified: 'مستني موافقتك', active: 'مفعّل', rejected: 'مرفوض', blocked: 'مقفول' };
@@ -32,53 +34,83 @@ function applyMedia() {
   else { bgv.classList.add('on'); bgv.play().catch(() => { }); }
 }
 document.addEventListener('visibilitychange', () => { if (document.hidden) bgv.pause(); else if (bgv.classList.contains('on')) bgv.play().catch(() => { }); });
-(function () { const s = $('#sports'); ['⚽', '🏀', '🏋️', '🤸', '🏃', '🏐', '🥇', '🏊'].forEach((e, i) => { const x = document.createElement('span'); x.textContent = e; x.style.left = (6 + i * 12) + '%'; x.style.animationDuration = (16 + (i * 5) % 11) + 's'; x.style.animationDelay = (-i * 3) + 's'; s.append(x); }); })();
+(function () { const s = $('#sports'); ['trophy', 'activity', 'target', 'heart', 'award', 'zap', 'star', 'cap'].forEach((n, i) => { const x = document.createElement('span'); x.append(ic(n, 30)); x.style.left = (6 + i * 12) + '%'; x.style.animationDuration = (16 + (i * 5) % 11) + 's'; x.style.animationDelay = (-i * 3) + 's'; s.append(x); }); })();
 applyMedia();
-addEventListener('load', () => setTimeout(() => { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'https://fonts.googleapis.com/css2?family=Cairo:wght@400;700;900&family=Reem+Kufi:wght@700&display=swap'; document.head.append(l); }, 600), { once: true });
+addEventListener('load', () => setTimeout(() => { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'https://fonts.googleapis.com/css2?family=Cairo:wght@400;700;900&display=swap'; document.head.append(l); }, 600), { once: true });
 
-const toggles = () => [h('button', { class: 'btn sm sec ico', title: 'نهاري / ليلي', 'aria-label': 'theme', onclick: ev => { const n = document.documentElement.dataset.theme === 'light' ? 'dark' : 'light'; setTheme(n); ev.currentTarget.textContent = n === 'light' ? '☀️' : '🌙'; } }, document.documentElement.dataset.theme === 'light' ? '☀️' : '🌙'),
-  h('button', { class: 'btn sm sec ico', title: 'وضع توفير الداتا', 'aria-label': 'lite', onclick: ev => { const n = !isLite(); store.set('lite', n ? '1' : '0'); applyMedia(); ev.currentTarget.style.opacity = n ? 1 : .5; toast(n ? 'وضع توفير الداتا شغال: من غير فيديو وحركة' : 'الفيديو والحركة شغالين'); } }, '📶')];
-const nav = () => h('div', { class: 'nav' }, h('div', { class: 'brand', onclick: () => go('') }, h('img', { src: 'assets/logo.webp', alt: '' }), NAME), h('div', { class: 'sp' }), toggles(),
-  user ? [h('button', { class: 'btn sm sec', onclick: () => go(isStaff(user) ? 'admin' : 'app') }, 'حسابي'), h('button', { class: 'btn sm', onclick: run(async () => { await api.signOut(); user = null; go(''); }) }, 'خروج')]
-    : [h('button', { class: 'btn sm sec', onclick: () => go('login') }, 'دخول'), h('button', { class: 'btn sm', onclick: () => go('signup') }, 'تسجيل جديد')]);
+const clock = () => { const t = h('b', { class: 'ck-t' }), d = h('span', { class: 'ck-d' }); const tick = () => { const n = new Date(); t.textContent = n.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', second: '2-digit' }); d.textContent = n.toLocaleDateString('ar-EG-u-nu-latn', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }); }; tick(); const id = setInterval(() => { if (!t.isConnected) return clearInterval(id); tick(); }, 1000); return h('div', { class: 'clock' }, ic('clock', 18), h('div', {}, t, d)); };
+const sw = (label, on, fn) => { const b = h('button', { class: 'sw' + (on ? ' on' : ''), role: 'switch', 'aria-checked': on ? 'true' : 'false', onclick: () => { const n = !b.classList.contains('on'); b.classList.toggle('on', n); b.setAttribute('aria-checked', n); fn(n); } }, h('i', {})); return h('div', { class: 'srow' }, h('span', {}, label), b); };
+function settings() {
+  modal([h('h2', {}, h('span', { class: 'hi' }, ic('gear', 22)), 'الإعدادات'),
+    sw('الوضع الليلي', document.documentElement.dataset.theme !== 'light', n => setTheme(n ? 'dark' : 'light')),
+    sw('توفير الداتا (من غير فيديو وحركة)', isLite(), n => { store.set('lite', n ? '1' : '0'); applyMedia(); }),
+    h('a', { class: 'btn wa', style: 'margin-top:14px;display:flex;justify-content:center', href: waLink(), target: '_blank', rel: 'noopener' }, ic('chat', 18), 'الدعم على واتساب'),
+    h('button', { class: 'btn sec sm', style: 'margin-top:12px', onclick: closeModal }, 'إغلاق')]);
+}
+const waLink = () => 'https://wa.me/' + WA + '?text=' + encodeURIComponent('أهلا كابتن عبد الناصر، محتاج مساعدة بخصوص المنصة');
+const fab = () => h('a', { class: 'fab', href: waLink(), target: '_blank', rel: 'noopener', 'aria-label': 'الدعم' }, ic('chat', 22), h('span', {}, 'الدعم'));
+const nav = () => h('header', { class: 'nav' },
+  h('div', { class: 'brand', onclick: () => go('') }, h('span', { class: 'bph' }, h('img', { src: 'assets/owner.webp', alt: OWNER })), h('span', { class: 'bn' }, OWNER)),
+  h('div', { class: 'sp' }), clock(),
+  h('div', { class: 'acts' }, user ? [h('button', { class: 'btn sm sec', onclick: () => go(isStaff(user) ? 'admin' : 'app') }, ic('user', 16), 'حسابي'), h('button', { class: 'btn sm', onclick: run(async () => { await api.signOut(); user = null; go(''); }) }, ic('out', 16), 'خروج')]
+    : [h('button', { class: 'btn sm sec', onclick: () => go('login') }, ic('login', 16), 'دخول'), h('button', { class: 'btn sm', onclick: () => go('signup') }, 'تسجيل جديد')],
+    h('button', { class: 'btn sm sec ico', 'aria-label': 'settings', title: 'الإعدادات', onclick: settings }, ic('gear', 20))));
+const TI = { courses: 'book', items: 'file', exams: 'edit', results: 'trophy', notifs: 'bell', support: 'chat', profile: 'user', pend: 'clock', studs: 'users', send: 'send', res: 'trophy', xl: 'sheet', tix: 'chat', team: 'shield', me: 'user' };
 const go = v => { location.hash = '#/' + v; };
-const foot = () => h('div', { class: 'foot' }, 'منصة الكابتن عبد الناصر طلعت عبد الناصر © ', new Date().getFullYear(), h('br'), 'خلفية الفيديو: UNC Kenan Stadium (CramBetter.com), CC BY 4.0 عبر Wikimedia Commons');
-const mount = (...k) => { document.body.classList.toggle('in-app', /^#\/(app|admin)/.test(location.hash)); app.replaceChildren(nav(), ...k); tilt(app); scrollTo(0, 0); };
+const foot = () => h('div', { class: 'foot' }, OWNER + ' © ', new Date().getFullYear(), h('br'), 'خلفية الفيديو: UNC Kenan Stadium (CramBetter.com), CC BY 4.0 عبر Wikimedia Commons');
+const mount = (...k) => { document.body.classList.toggle('in-app', /^#\/(app|admin)/.test(location.hash)); const r = location.hash.replace(/^#\/?/, '').split('?')[0]; app.replaceChildren(nav(), ...k, ['', 'login', 'signup', 'app'].includes(r) ? fab() : null); tilt(app); scrollTo(0, 0); };
 
 // ---------- home / CV ----------
 function home() {
-  const sports = [['🏅', 'التدريب الرياضي', 'التخطيط للأحمال والتدرج في التدريب.'], ['🤸', 'المهارات الحركية', 'الجمباز والمهارات الأساسية للألعاب الفردية.'], ['🫀', 'فسيولوجيا التمرين', 'فهم استجابة الجسم للمجهود والتعافي.'], ['🏃', 'اللياقة البدنية', 'عناصر اللياقة وطرق تنميتها.']];
+  const tile = (n, t, d) => h('div', { class: 'card tile rv', 'data-tilt': 1 }, h('div', { class: 'tic' }, ic(n, 24)), h('div', {}, h('h3', {}, t), h('div', { class: 'mut' }, d)));
+  const stat = (n, big, l) => h('div', { class: 'card stat rv', 'data-tilt': 1 }, h('div', { class: 'tic c' }, ic(n, 24)), h('b', {}, big), h('div', { class: 'mut' }, l));
+  const sec = (id, t, sub) => h('div', { class: 'sh rv', id }, h('h2', {}, t), sub && h('div', { class: 'mut' }, sub));
+  const tl = (n, t, d, k) => h('div', { class: 'tli rv' }, h('div', { class: 'dot' }, ic(n, 18)), h('div', {}, h('b', {}, t), h('div', { class: 'mut' }, d), k && h('div', { class: 'chips s' }, k.map(x => h('span', { class: 'chip' }, x)))));
   mount(h('div', { class: 'wrap' },
     h('section', { class: 'hero' },
-      h('div', { class: 'photo' }, h('img', { src: 'assets/owner.webp', alt: 'الكابتن عبد الناصر' })),
-      h('div', {}, h('div', { class: 'tag' }, '✦ صاحب المنصة ✦'),
-        h('h1', { class: 'name' }, 'الكابتن عبد الناصر طلعت عبد الناصر'),
-        h('div', { class: 'role' }, 'طالب بالفرقة الثانية، كلية علوم الرياضة، جامعة أسيوط'),
-        h('div', { class: 'role mut' }, 'الدفعة الحالية'),
-        h('div', { class: 'chips' }, ['علوم الرياضة', 'جامعة أسيوط', 'الفرقة الثانية', 'تدريب ولياقة'].map(t => h('span', { class: 'chip' }, t))),
-        h('div', { class: 'cta' }, user ? h('button', { class: 'btn', onclick: () => go(isStaff(user) ? 'admin' : 'app') }, 'ادخل لحسابك') : [h('button', { class: 'btn', onclick: () => go('signup') }, 'سجّل دلوقتي'), h('button', { class: 'btn sec', onclick: () => go('login') }, 'عندي حساب')]))),
-    h('h2', { class: 'rv' }, 'نبذة عن الكابتن'),
-    h('div', { class: 'card rv', 'data-tilt': 1 }, 'الكابتن عبد الناصر طلعت عبد الناصر، طالب في الفرقة الثانية بكلية علوم الرياضة جامعة أسيوط، وصاحب المنصة. المنصة مخصصة لطلاب الدفعة الحالية لمتابعة الشرح والمذكرات والاختبارات والنتائج في مكان واحد.'),
-    h('h2', { class: 'rv' }, 'مجالات الرياضة'),
-    h('div', { class: 'grid' }, sports.map(([i, t, d]) => h('div', { class: 'card rv', 'data-tilt': 1 }, h('div', { class: 'sport' }, h('i', {}, i), h('div', {}, h('h3', {}, t), h('div', { class: 'mut' }, d)))))),
-    h('div', { class: 'grid', style: 'margin-top:18px' }, [['٢', 'الفرقة'], ['١', 'كلية علوم الرياضة'], ['∞', 'حماس']].map(([n, l]) => h('div', { class: 'card stat rv', 'data-tilt': 1, 'data-spin': 1 }, h('b', {}, n), l))),
+      h('div', { class: 'photo' }, h('i', { class: 'orbit' }), h('img', { src: 'assets/owner.webp', alt: OWNER, width: 320, height: 320 })),
+      h('div', {}, h('div', { class: 'tag' }, h('span', { class: 'ln' }), 'PLATFORM OWNER'),
+        h('h1', { class: 'name' }, OWNER),
+        h('div', { class: 'role' }, 'طالب بكلية علوم الرياضة، جامعة أسيوط'),
+        h('div', { class: 'role mut' }, 'منصة تعليمية للشرح والمذكرات والاختبارات والنتائج'),
+        h('div', { class: 'cta' }, user ? h('button', { class: 'btn', onclick: () => go(isStaff(user) ? 'admin' : 'app') }, ic('user', 18), 'ادخل لحسابك') : [h('button', { class: 'btn', onclick: () => go('signup') }, ic('cap', 18), 'سجّل دلوقتي'), h('button', { class: 'btn sec', onclick: () => go('login') }, ic('login', 18), 'عندي حساب')],
+          h('a', { class: 'btn wa', href: waLink(), target: '_blank', rel: 'noopener' }, ic('chat', 18), 'الدعم')))),
+    h('div', { class: 'grid stats' }, stat('cap', 'علوم الرياضة', 'الكلية'), stat('book', 'جامعة أسيوط', 'الجامعة'), stat('target', '4', 'مجالات تخصص'), stat('zap', 'خفيفة', 'تفتح حتى على النت الضعيف')),
+    sec('about', 'عني', 'About me'),
+    h('div', { class: 'card rv about', 'data-tilt': 1 }, h('p', {}, 'أنا الكابتن عبد الناصر طلعت عبد الناصر، طالب بكلية علوم الرياضة بجامعة أسيوط، ومؤسس المنصة. بحب التدريب والياقة البدنية، وعملت المنصة عشان أجمع الشرح والمذكرات والاختبارات والنتايج في مكان واحد يسهّل على الطلاب المذاكرة والمتابعة.'),
+      h('div', { class: 'chips' }, ['التدريب الرياضي', 'المهارات الحركية', 'فسيولوجيا التمرين', 'اللياقة البدنية'].map(t => h('span', { class: 'chip' }, t)))),
+    sec('cv', 'السيرة الذاتية', 'Curriculum Vitae'),
+    h('div', { class: 'card rv timeline' },
+      tl('cap', 'كلية علوم الرياضة، جامعة أسيوط', 'طالب حالي بالكلية.'),
+      tl('activity', 'مجالات التخصص', 'التدريب والتخطيط للأحمال، المهارات الحركية، فسيولوجيا التمرين، واللياقة البدنية.'),
+      tl('award', 'مؤسس منصة الكابتن عبد الناصر', 'منصة أونلاين للطلاب فيها كورسات واختبارات ونتايج ودعم مباشر.')),
+    sec('students', 'للطلاب', 'كل اللي محتاجه في حساب واحد'),
+    h('div', { class: 'grid' }, [['book', 'كورسات وشرح', 'فيديوهات ومذكرات مترتبة وسهلة الوصول.'], ['edit', 'اختبارات', 'اختبارات أونلاين بتصحيح فوري.'], ['trophy', 'نتايج', 'تابع درجاتك وتقدمك.'], ['bell', 'إشعارات', 'أي جديد يوصلك مباشرة.'], ['file', 'ملفات ليك', 'الكابتن يبعتلك ملفات خاصة بيك.'], ['chat', 'دعم مباشر', 'تواصل مع الكابتن في أي وقت.']].map(([a, b, c]) => tile(a, b, c))),
+    h('div', { class: 'card rv join', 'data-tilt': 1 }, h('div', {}, h('h2', {}, 'ابدأ دلوقتي'), h('div', { class: 'mut' }, 'سجّل حسابك وابعت الكود للكابتن عشان يفعّله.')), h('button', { class: 'btn', onclick: () => go(user ? (isStaff(user) ? 'admin' : 'app') : 'signup') }, ic('arrow', 18), user ? 'حسابي' : 'سجّل دلوقتي')),
     foot()));
 }
 
 // ---------- auth ----------
 function authForm(signup) {
-  const ph = h('input', { type: 'tel', inputmode: 'tel', placeholder: '01xxxxxxxxx', autocomplete: 'username' }), pw = h('input', { type: 'password', placeholder: '٨ حروف على الأقل', autocomplete: signup ? 'new-password' : 'current-password' }), nm = h('input', { placeholder: 'اسمك الثلاثي', autocomplete: 'name' }), er = h('div', { class: 'err' });
-  const btn = h('button', { class: 'btn', style: 'width:100%;margin-top:14px', onclick: async () => {
+  const inp = (icn, el, tail) => h('div', { class: 'inp' }, h('span', { class: 'ii' }, ic(icn, 18)), el, tail);
+  const ph = h('input', { type: 'tel', inputmode: 'tel', placeholder: '01xxxxxxxxx', autocomplete: 'username', dir: 'ltr' }), pw = h('input', { type: 'password', placeholder: '٨ حروف على الأقل', autocomplete: signup ? 'new-password' : 'current-password', dir: 'ltr' }), nm = h('input', { placeholder: 'اسمك الثلاثي', autocomplete: 'name' }), er = h('div', { class: 'err' });
+  const eye = h('button', { type: 'button', class: 'eye', 'aria-label': 'show', onclick: () => { const v = pw.type === 'password'; pw.type = v ? 'text' : 'password'; eye.replaceChildren(ic(v ? 'eyeoff' : 'eye', 18)); } }, ic('eye', 18));
+  const submit = async () => {
     er.textContent = ''; const p = normPhone(ph.value);
     if (!/^\+[0-9]{8,15}$/.test(p)) return er.textContent = 'رقم التليفون مش مظبوط';
     if (pw.value.length < 8) return er.textContent = 'كلمة السر لازم ٨ حروف على الأقل';
     if (signup && nm.value.trim().length < 2) return er.textContent = 'اكتب اسمك';
     btn.disabled = true;
     try { if (signup) await api.signUp(p, pw.value, nm.value.trim()); await api.signIn(p, pw.value); user = await api.me(); go(isStaff(user) ? 'admin' : 'app'); } catch (e) { er.textContent = /Invalid login/i.test(e.message) ? 'الرقم أو كلمة السر غلط' : e.message; btn.disabled = false; }
-  } }, signup ? 'إنشاء الحساب' : 'دخول');
-  mount(h('div', { class: 'wrap' }, h('div', { class: 'card form', 'data-tilt': 1 }, h('h2', {}, signup ? 'تسجيل طالب جديد' : 'تسجيل الدخول'), signup && field('الاسم', nm), field('رقم التليفون', ph), field('كلمة السر', pw), er, btn,
+  };
+  const btn = h('button', { class: 'btn big', onclick: submit }, signup ? 'إنشاء الحساب' : 'تسجيل الدخول', ic('arrow', 18));
+  [ph, pw, nm].forEach(i => i.addEventListener('keydown', e => { if (e.key === 'Enter') submit(); }));
+  mount(h('div', { class: 'wrap' }, h('div', { class: 'card form auth', 'data-tilt': 0 },
+    h('div', { class: 'ah' }, h('div', { class: 'photo sm' }, h('i', { class: 'orbit' }), h('img', { src: 'assets/owner.webp', alt: OWNER, width: 96, height: 96 })), h('div', { class: 'at' }, OWNER), h('h2', {}, signup ? 'إنشاء حساب طالب' : 'أهلا بعودتك'), h('div', { class: 'mut' }, signup ? 'سجّل بياناتك وهتوصلك الموافقة من الكابتن' : 'سجّل دخولك لمتابعة كورساتك')),
+    signup && field('الاسم', inp('user', nm)), field('رقم التليفون', inp('phone', ph)), field('كلمة السر', inp('lock', pw, eye)), er, btn,
     signup && h('div', { class: 'note' }, 'بعد التسجيل هيظهرلك كود طويل. ابعته للكابتن، وهو اللي يوافق على حسابك.'),
-    h('p', { class: 'mut' }, signup ? 'عندك حساب؟ ' : 'ملكش حساب؟ ', h('a', { href: signup ? '#/login' : '#/signup' }, signup ? 'ادخل' : 'سجّل')))), foot());
+    h('div', { class: 'alt' }, signup ? 'عندك حساب؟ ' : 'ملكش حساب؟ ', h('a', { href: signup ? '#/login' : '#/signup' }, signup ? 'ادخل' : 'سجّل دلوقتي')),
+    h('a', { class: 'back', href: '#/' }, ic('home', 16), 'الرئيسية'))), foot());
 }
 
 // ---------- student ----------
@@ -95,7 +127,7 @@ async function student() {
     try { const c = await ({ courses: sCourses, items: sItems, exams: sExams, results: sResults, notifs: sNotifs, support: sSupport, profile: () => profileView(false) })[view](); body.replaceChildren(c); tilt(body); } catch (e) { body.replaceChildren(h('div', { class: 'note' }, 'مقدرناش نحمّل الصفحة: ' + e.message)); }
   };
   mount(h('div', { class: 'wrap' }, h('div', { class: 'row' }, avatar(user), h('div', {}, h('b', {}, 'أهلًا ' + user.full_name), h('div', { class: 'mut' }, user.phone))), tabBar(tabs, t => { view = t; draw(); }), body), foot()); draw();
-  function tabBar(ts, on) { const bar = h('div', { class: 'tabs' }); const paint = () => bar.replaceChildren(...ts.map(([k, l]) => h('button', { class: 'tab' + (k === view ? ' on' : ''), onclick: () => { on(k); paint(); } }, l))); paint(); return bar; }
+  function tabBar(ts, on) { const bar = h('div', { class: 'tabs' }); const paint = () => bar.replaceChildren(...ts.map(([k, l]) => h('button', { class: 'tab' + (k === view ? ' on' : ''), onclick: () => { on(k); paint(); } }, ic(TI[k], 16), l))); paint(); return bar; }
 }
 function gate() {
   const code = h('input', { placeholder: 'XXXX-XXXX-XXXX', style: 'direction:ltr;text-align:center', autocapitalize: 'characters' }), er = h('div', { class: 'err' });
@@ -104,7 +136,7 @@ function gate() {
     user.status === 'pending' && [field('كود التأكيد', code), er, h('button', { class: 'btn', style: 'width:100%;margin-top:12px', onclick: run(async () => { try { await api.verifyCode(code.value); user = await api.me(); student(); } catch (e) { er.textContent = e.message; } }) }, 'تأكيد')],
     h('button', { class: 'btn sec sm', style: 'margin-top:14px', onclick: run(async () => { user = await api.me(); isStaff(user) ? go('admin') : student(); }) }, 'تحديث الحالة'))), foot());
 }
-const lessonRow = l => { const emb = toEmbed(l.url); const box = h('div', {}); const row = h('div', { class: 'lesson' }, h('span', {}, l.kind === 'pdf' ? '📄' : '▶️'), h('b', { style: 'flex:1' }, l.title), emb ? h('button', { class: 'btn sm', onclick: () => { box.firstChild ? box.replaceChildren() : box.append(h('iframe', { class: 'frame', src: emb, allowfullscreen: true, loading: 'lazy', referrerpolicy: 'no-referrer' })); } }, 'شغّل') : null, h('a', { class: 'btn sm sec', href: l.url, target: '_blank', rel: 'noopener noreferrer' }, 'فتح')); return h('div', {}, row, box); };
+const lessonRow = l => { const emb = toEmbed(l.url); const box = h('div', {}); const row = h('div', { class: 'lesson' }, h('span', {}, ic(l.kind === 'pdf' ? 'file' : 'play', 20)), h('b', { style: 'flex:1' }, l.title), emb ? h('button', { class: 'btn sm', onclick: () => { box.firstChild ? box.replaceChildren() : box.append(h('iframe', { class: 'frame', src: emb, allowfullscreen: true, loading: 'lazy', referrerpolicy: 'no-referrer' })); } }, 'شغّل') : null, h('a', { class: 'btn sm sec', href: l.url, target: '_blank', rel: 'noopener noreferrer' }, 'فتح')); return h('div', {}, row, box); };
 async function sCourses() { const cs = await api.courses(); if (!cs.length) return h('div', { class: 'note' }, 'مفيش كورسات لسه. هتظهر هنا أول ما الكابتن يضيفها.'); return h('div', { class: 'grid' }, cs.map(c => h('div', { class: 'card', 'data-tilt': 1, 'data-spin': 0 }, h('h3', {}, c.title), h('div', { class: 'mut' }, c.description), h('button', { class: 'btn sm', style: 'margin-top:10px', onclick: run(async () => { const ls = await api.lessons(c.id); modal([h('h2', {}, c.title), ls.length ? ls.map(lessonRow) : h('p', { class: 'mut' }, 'مفيش محتوى لسه.'), h('button', { class: 'btn sec sm', onclick: closeModal }, 'إغلاق')]); }) }, 'افتح')))); }
 async function sItems() { const it = await api.myItems(); return it.length ? h('div', { class: 'card' }, it.map(i => h('div', {}, lessonRow(i), i.note && h('div', { class: 'mut', style: 'margin:0 10px' }, i.note)))) : h('div', { class: 'note' }, 'مفيش ملفات مبعوتة ليك لسه.'); }
 async function sExams() {
@@ -118,11 +150,11 @@ function takeExam(e) {
     h('button', { class: 'btn', onclick: run(async ev => { if (ans.includes(null) && !confirm('في أسئلة لسه ما اتجاوبتش. تبعت برضه؟')) return; const r = await api.submitExam(e.id, ans.map(a => a == null ? -1 : a)); modal([h('h2', {}, 'نتيجتك'), h('div', { class: 'name', style: 'text-align:center' }, r.score + ' / ' + r.max), h('button', { class: 'btn', onclick: () => { closeModal(); student(); } }, 'تمام')]); }) }, 'إرسال الإجابات')]);
 }
 async function sResults() { const r = await api.myResults(); return r.length ? h('div', { class: 'card' }, r.map(x => h('div', { class: 'row' }, h('b', { style: 'flex:1' }, x.title), h('span', { class: 'chip' }, x.score + ' / ' + x.max), x.note && h('span', { class: 'mut' }, x.note), h('span', { class: 'mut' }, fmtD(x.created_at))))) : h('div', { class: 'note' }, 'مفيش نتايج لسه.'); }
-async function sNotifs() { const n = await api.notifications(); return n.length ? h('div', {}, n.map(x => h('div', { class: 'card', style: 'margin-bottom:10px' }, h('b', {}, '🔔 ' + x.title), h('div', {}, x.body), h('div', { class: 'mut' }, fmtD(x.created_at))))) : h('div', { class: 'note' }, 'مفيش إشعارات.'); }
+async function sNotifs() { const n = await api.notifications(); return n.length ? h('div', {}, n.map(x => h('div', { class: 'card', style: 'margin-bottom:10px' }, h('b', {}, ic('bell', 16), ' ' + x.title), h('div', {}, x.body), h('div', { class: 'mut' }, fmtD(x.created_at))))) : h('div', { class: 'note' }, 'مفيش إشعارات.'); }
 async function sSupport() {
   const ts = await api.tickets(), s = h('input', { placeholder: 'العنوان' }), m = h('textarea', { placeholder: 'اكتب مشكلتك' });
   return h('div', {}, h('div', { class: 'card' }, field('العنوان', s), field('الرسالة', m), h('button', { class: 'btn sm', style: 'margin-top:10px', onclick: run(async () => { if (!s.value.trim() || !m.value.trim()) return toast('املا الخانتين'); await api.newTicket(s.value.trim(), m.value.trim(), user.id); toast('اتبعتت'); student(); }) }, 'إرسال')),
-    ts.map(t => h('div', { class: 'card', style: 'margin-top:10px' }, h('b', {}, t.subject), h('div', {}, t.message), t.reply ? h('div', { class: 'note' }, '💬 ' + t.reply) : h('div', { class: 'mut' }, 'مستني الرد'))));
+    ts.map(t => h('div', { class: 'card', style: 'margin-top:10px' }, h('b', {}, t.subject), h('div', {}, t.message), t.reply ? h('div', { class: 'note' }, ic('msg', 16), ' ' + t.reply) : h('div', { class: 'mut' }, 'مستني الرد'))));
 }
 function resizeImage(file, max = 256) { return new Promise((res, rej) => { if (!/^image\/(jpeg|png|webp)$/.test(file.type)) return rej(new Error('الصورة لازم jpg أو png')); const img = new Image(), u = URL.createObjectURL(file); img.onload = () => { const s = Math.min(1, max / Math.max(img.width, img.height)), c = document.createElement('canvas'); c.width = Math.round(img.width * s); c.height = Math.round(img.height * s); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(u); let q = .85, d = c.toDataURL('image/jpeg', q); while (d.length > 55000 && q > .3) { q -= .1; d = c.toDataURL('image/jpeg', q); } res(d); }; img.onerror = () => rej(new Error('مقدرناش نقرأ الصورة')); img.src = u; }); }
 function profileView(staff) {
@@ -131,9 +163,9 @@ function profileView(staff) {
   const p1 = h('input', { type: 'password', placeholder: 'كلمة سر جديدة (٨+)', autocomplete: 'new-password' });
   return h('div', { class: 'card' }, h('div', { class: 'row' }, pre, h('button', { class: 'btn sec sm', onclick: () => file.click() }, 'غيّر الصورة'), av && h('button', { class: 'btn sm bad', onclick: () => { av = null; pre.replaceChildren(avatar({ ...user, avatar: null }, true)); } }, 'شيل الصورة'), file),
     field('الاسم', nm), field('الإيميل', em), field('رقم التليفون', h('input', { value: user.phone, disabled: true, style: 'direction:ltr' })),
-    h('button', { class: 'btn', style: 'margin-top:12px', onclick: run(async () => { await api.updateProfile(nm.value, em.value, av); user = await api.me(); toast('اتحفظ ✓'); }) }, 'حفظ'),
+    h('button', { class: 'btn', style: 'margin-top:12px', onclick: run(async () => { await api.updateProfile(nm.value, em.value, av); user = await api.me(); toast('اتحفظ'); }) }, 'حفظ'),
     h('hr', { style: 'border-color:rgba(255,255,255,.1);margin:18px 0' }), field('تغيير كلمة السر', p1),
-    h('button', { class: 'btn sec sm', style: 'margin-top:10px', onclick: run(async () => { if (p1.value.length < 8) return toast('٨ حروف على الأقل'); await api.changePassword(p1.value); p1.value = ''; toast('اتغيرت ✓'); }) }, 'تغيير'));
+    h('button', { class: 'btn sec sm', style: 'margin-top:10px', onclick: run(async () => { if (p1.value.length < 8) return toast('٨ حروف على الأقل'); await api.changePassword(p1.value); p1.value = ''; toast('اتغيرت'); }) }, 'تغيير'));
 }
 
 // ---------- admin ----------
@@ -143,7 +175,7 @@ async function admin() {
   const tabs = [['pend', 'طلبات جديدة'], ['studs', 'الطلاب'], ['courses', 'الكورسات'], ['send', 'إرسال'], ['exams', 'الاختبارات'], ['res', 'النتايج'], ['xl', 'Excel'], ['tix', 'الدعم'], ['team', 'الفريق'], ['me', 'حسابي']];
   view = tabs.some(t => t[0] === view) ? view : 'pend';
   const body = h('div', {}), bar = h('div', { class: 'tabs' });
-  const paint = () => bar.replaceChildren(...tabs.map(([k, l]) => h('button', { class: 'tab' + (k === view ? ' on' : ''), onclick: () => { view = k; paint(); draw(); } }, l)));
+  const paint = () => bar.replaceChildren(...tabs.map(([k, l]) => h('button', { class: 'tab' + (k === view ? ' on' : ''), onclick: () => { view = k; paint(); draw(); } }, ic(TI[k], 16), l)));
   const draw = async () => { body.replaceChildren(h('div', { class: 'loader' })); try { const c = await ({ pend: aPend, studs: aStuds, courses: aCourses, send: aSend, exams: aExams, res: aRes, xl: aXl, tix: aTix, team: () => aTeam(owner), me: () => aMe(owner) })[view](); body.replaceChildren(c); tilt(body); } catch (e) { body.replaceChildren(h('div', { class: 'note' }, 'خطأ: ' + e.message)); } };
   window._redraw = draw;
   mount(h('div', { class: 'wrap' }, h('div', { class: 'row' }, avatar(user), h('div', {}, h('b', {}, user.full_name), h('div', { class: 'mut' }, owner ? 'المالك' : 'مشرف'))), bar, body), foot()); paint(); draw();
