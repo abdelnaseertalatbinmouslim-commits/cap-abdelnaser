@@ -68,14 +68,31 @@ function settings() {
     h('button', { class: 'btn sec sm', style: 'margin-top:12px', onclick: closeModal }, 'إغلاق')]);
 }
 const waLink = () => 'https://wa.me/' + WA + '?text=' + encodeURIComponent('أهلا كابتن عبد الناصر، محتاج مساعدة بخصوص المنصة');
-const fab = () => h('a', { class: 'fab', href: waLink(), target: '_blank', rel: 'noopener', 'aria-label': 'الدعم' }, ic('chat', 22), h('span', {}, 'الدعم'));
+const BOT = [
+  ['التسجيل وتفعيل الحساب', 'سجّل بالاسم ورقم الموبايل وكلمة سر من اختيارك. بعدها الكابتن يوافق على حسابك، وتدخل بالرقم وكلمة السر. لو اتأخرت الموافقة كلّمه على واتساب.'],
+  ['مش قادر أدخل / نسيت كلمة السر', 'اتأكد إن الرقم مكتوب صح وكلمة السر نفسها اللي سجلت بيها. لو نسيتها ابعت للكابتن على واتساب برقمك وهو يساعدك.'],
+  ['الكورسات والفيديوهات', 'الكورسات بتظهر في صفحة "الكورسات" بعد تفعيل حسابك. دوس "شغّل" والفيديو أو الملف يفتح جوه المنصة. لو مفيش كورسات ظاهرة، يمكن لسه الكابتن مضافهالكش.'],
+  ['الاختبارات والنتايج', 'الاختبارات في صفحة "الاختبارات"، وبتتصحح فوراً. نتايجك في "نتايجي" لما الكابتن ينشرها.'],
+  ['الإشعارات وتثبيت التطبيق', 'من جوه حسابك دوس "تفعيل" على الإشعارات وسمح للمتصفح. للتثبيت: دوس "تثبيت" في الشريط، وفي الآيفون من زر المشاركة اختار "إضافة للشاشة الرئيسية".'],
+  ['مشكلة تانية', 'اكتبلي مشكلتك للكابتن مباشرة على واتساب وهيرد عليك.']];
+const waBtn = () => h('a', { class: 'btn sm', style: 'background:linear-gradient(135deg,#25d366,#128c7e);margin-top:8px;height:auto;padding:10px 14px;flex-wrap:wrap;justify-content:center;text-align:center', href: waLink(), target: '_blank', rel: 'noopener' }, ic('chat', 16), 'كلّم الكابتن على واتساب ', h('bdi', { dir: 'ltr' }, '+' + WA));
+const fab = () => {
+  const box = h('div', { class: 'botp hidden' }), log = h('div', { class: 'botl' }), menu = h('div', { class: 'botm' });
+  const say = (t, me) => { log.append(h('div', { class: 'bm ' + (me ? 'me' : '') }, t)); log.scrollTop = 1e6; };
+  const pick = i => { say(BOT[i][0], true); say(BOT[i][1]); log.append(waBtn()); log.scrollTop = 1e6; };
+  menu.append(...BOT.map((b, i) => h('button', { class: 'bopt', onclick: () => pick(i) }, b[0])));
+  box.append(h('div', { class: 'both' }, h('b', {}, 'مساعد الكابتن'), h('button', { class: 'x', 'aria-label': 'إغلاق', onclick: () => box.classList.add('hidden') }, '✕')), log, menu);
+  say('أهلاً! اختار من القايمة تحت وهرد عليك، ولأي مشكلة هوصلك بالكابتن على واتساب.');
+  const b = h('button', { class: 'fab', 'aria-label': 'المساعد', onclick: () => box.classList.toggle('hidden') }, ic('chat', 22), h('span', {}, 'المساعد'));
+  return h('div', {}, box, b);
+};
 const nav = () => h('header', { class: 'nav' },
   h('div', { class: 'brand', onclick: () => go('') }, h('span', { class: 'bph' }, h('img', { src: 'assets/owner.webp', alt: OWNER })), h('span', { class: 'bn' }, OWNER)),
   h('div', { class: 'sp' }), clock(),
   h('div', { class: 'acts' }, user ? [h('button', { class: 'btn sm sec', onclick: () => go(isStaff(user) ? 'admin' : 'app') }, ic('user', 16), 'حسابي'), h('button', { class: 'btn sm', onclick: run(async () => { await api.signOut(); user = null; go(''); }) }, ic('out', 16), 'خروج')]
     : [h('button', { class: 'btn sm sec', onclick: () => go('login') }, ic('login', 16), 'دخول'), h('button', { class: 'btn sm', onclick: () => go('signup') }, 'تسجيل جديد')],
     h('button', { class: 'btn sm sec ico', 'aria-label': 'settings', title: 'الإعدادات', onclick: settings }, ic('gear', 20))));
-const TI = { courses: 'book', items: 'file', exams: 'edit', results: 'trophy', notifs: 'bell', support: 'chat', profile: 'user', pend: 'clock', studs: 'users', send: 'send', res: 'trophy', xl: 'sheet', tix: 'chat', team: 'shield', me: 'user' };
+const TI = { courses: 'book', items: 'file', exams: 'edit', results: 'trophy', notifs: 'bell', support: 'chat', profile: 'user', pend: 'clock', studs: 'users', send: 'send', res: 'trophy', xl: 'sheet', tix: 'chat', team: 'shield', me: 'user', bot: 'zap' };
 const go = v => { location.hash = '#/' + v; };
 const foot = () => h('div', { class: 'foot' }, OWNER + ' © ', new Date().getFullYear(), h('br'), 'خلفية الفيديو: UNC Kenan Stadium (CramBetter.com), CC BY 4.0 عبر Wikimedia Commons');
 const mount = (...k) => { document.body.classList.remove('nolock'); document.body.classList.toggle('in-app', /^#\/(app|admin)/.test(location.hash)); const r = location.hash.replace(/^#\/?/, '').split('?')[0]; app.replaceChildren(nav(), ...k, ['', 'login', 'signup', 'app'].includes(r) ? fab() : null); tilt(app); scrollTo(0, 0); };
@@ -211,10 +228,10 @@ function profileView(staff) {
 async function admin() {
   if (!user) return go('login'); if (!isStaff(user)) return go('app');
   const owner = user.role === 'owner';
-  const tabs = [['pend', 'طلبات جديدة'], ['studs', 'الطلاب'], ['courses', 'الكورسات'], ['send', 'إرسال'], ['exams', 'الاختبارات'], ['res', 'النتايج'], ['xl', 'Excel'], ['tix', 'الدعم'], ['team', 'الفريق'], ['me', 'حسابي']];
+  const tabs = [['pend', 'طلبات جديدة'], ['studs', 'الطلاب'], ['courses', 'الكورسات'], ['send', 'إرسال'], ['exams', 'الاختبارات'], ['res', 'النتايج'], ['xl', 'Excel'], ['tix', 'الدعم'], ['bot', 'المساعد الذكي'], ['team', 'الفريق'], ['me', 'حسابي']];
   view = tabs.some(t => t[0] === view) ? view : 'pend';
   const body = h('div', {});
-  const draw = async () => { body.replaceChildren(h('div', { class: 'loader' })); try { const c = await ({ pend: aPend, studs: aStuds, courses: aCourses, send: aSend, exams: aExams, res: aRes, xl: aXl, tix: aTix, team: () => aTeam(owner), me: () => aMe(owner) })[view](); body.replaceChildren(c); tilt(body); } catch (e) { body.replaceChildren(h('div', { class: 'note' }, 'خطأ: ' + e.message)); } };
+  const draw = async () => { body.replaceChildren(h('div', { class: 'loader' })); try { const c = await ({ pend: aPend, studs: aStuds, courses: aCourses, send: aSend, exams: aExams, res: aRes, xl: aXl, tix: aTix, bot: aBot, team: () => aTeam(owner), me: () => aMe(owner) })[view](); body.replaceChildren(c); tilt(body); } catch (e) { body.replaceChildren(h('div', { class: 'note' }, 'خطأ: ' + e.message)); } };
   window._redraw = draw;
   mount(h('div', { class: 'wrap' }, sideNav(tabs, () => draw()), body), foot()); draw();
 }
@@ -260,6 +277,25 @@ async function aSend() {
   return h('div', { class: 'grid' }, h('div', { class: 'card' }, h('h3', {}, 'ابعت ملف أو رابط'), field('إلى', to), field('العنوان', t), field('الرابط', u), field('النوع', k), field('ملاحظة', n), h('button', { class: 'btn sm', style: 'margin-top:10px', onclick: run(async () => { if (!t.value.trim() || !goodUrl(u.value.trim())) return toast('العنوان ورابط https مطلوبين'); const c = await api.sendItem(to.value || null, t.value.trim(), k.value, u.value.trim(), n.value.trim()); toast('اتبعت لـ ' + c + ' طالب'); t.value = u.value = n.value = ''; }) }, 'إرسال')),
     h('div', { class: 'card' }, h('h3', {}, 'إشعار'), field('إلى', nto), field('العنوان', nt), field('النص', nb), h('button', { class: 'btn sm', style: 'margin-top:10px', onclick: run(async () => { if (!nt.value.trim()) return toast('اكتب عنوان'); await api.notify(nto.value || null, nt.value.trim(), nb.value.trim()); toast('اتبعت'); nt.value = nb.value = ''; }) }, 'إرسال')));
 }
+// Admin assistant: sends only the owner's typed text to the AI (never student data). Anything that publishes or sends needs the owner's confirmation.
+async function aBot() {
+  const hist = [], log = h('div', { class: 'botl', style: 'max-height:55vh;min-height:220px' }), inp = h('textarea', { placeholder: 'اكتب أمر: اعمل اختبار عن … / اعمل إشعار لكل الطلاب … / لخّصلي النص ده …', rows: 3 });
+  const say = (t, me) => { const d = h('div', { class: 'bm ' + (me ? 'me' : '') }, t); log.append(d); log.scrollTop = 1e6; return d; };
+  const preview = a => {
+    const c = h('div', { class: 'card', style: 'margin:6px 0' }); let done = false;
+    const ok = (label, fn) => h('button', { class: 'btn sm', onclick: async ev => { if (done) return; done = true; ev.target.disabled = true; try { await fn(); say('تم ✅ ' + label); } catch (e) { done = false; ev.target.disabled = false; toast(e.message); } } }, 'تأكيد ونشر');
+    const no = h('button', { class: 'btn sm sec', onclick: () => { done = true; c.remove(); say('اتلغى.'); } }, 'إلغاء');
+    if (a.type === 'notify') { c.append(h('h3', {}, 'معاينة إشعار لكل الطلاب'), h('b', {}, a.title), h('div', { class: 'mut' }, a.body), h('div', { class: 'row' }, ok('الإشعار اتبعت لكل الطلاب', () => api.notify(null, String(a.title).slice(0, 120), String(a.body || '').slice(0, 500))), no)); }
+    else if (a.type === 'exam' && Array.isArray(a.questions) && a.questions.length && a.questions.every(q => q && q.q && Array.isArray(q.o) && q.o.length === 4 && [0, 1, 2, 3].includes(+q.c))) {
+      c.append(h('h3', {}, 'معاينة اختبار (هيتنشر لكل الطلاب)'), h('b', {}, a.title), ...a.questions.map((q, i) => h('div', { class: 'q' }, h('b', {}, (i + 1) + '. ' + q.q), ...q.o.map((o, j) => h('div', { class: 'mut' }, (j === +q.c ? '✓ ' : '• ') + o)))), h('div', { class: 'row' }, ok('الاختبار اتنشر', () => api.addExam(String(a.title).slice(0, 120), null, a.questions.map(q => ({ q: String(q.q), o: q.o.map(String) })), a.questions.map(q => +q.c))), no));
+    } else return say('مقدرتش أجهز الاختبار بشكل سليم، جرب تاني.');
+    log.append(c); log.scrollTop = 1e6;
+  };
+  const send = run(async () => { const t = inp.value.trim(); if (!t) return; inp.value = ''; say(t, true); hist.push({ role: 'user', text: t }); const w = say('بفكر…'); try { const r = await api.askBot(hist); w.remove(); hist.push({ role: 'model', text: r.reply }); say(r.reply); if (r.action) preview(r.action); } catch (e) { w.remove(); say('⚠️ ' + e.message); } });
+  say('أهلاً يا كابتن. اطلب مني تلخيص، اختبار، أو إشعار. أي حاجة هتتنشر هعرضهالك الأول وتأكدها انت. متكتبش بيانات طلاب هنا.');
+  return h('div', { class: 'card' }, h('h3', {}, 'المساعد الذكي'), log, inp, h('button', { class: 'btn sm', style: 'margin-top:8px', onclick: send }, 'إرسال'));
+}
+
 async function aExams() {
   const ex = await api.adminExams(), cs = await api.courses(); const t = h('input', { placeholder: 'عنوان الاختبار' }), cc = h('select', {}, h('option', { value: '' }, 'مش مربوط بكورس'), cs.map(c => h('option', { value: c.id }, c.title))), qs = [], box = h('div', {});
   const addQ = () => { const q = { q: h('input', { placeholder: 'نص السؤال' }), o: [0, 1, 2, 3].map(i => h('input', { placeholder: 'اختيار ' + (i + 1) })), c: h('select', {}, [0, 1, 2, 3].map(i => h('option', { value: i }, 'الإجابة الصح: ' + (i + 1)))) }; qs.push(q); box.append(h('div', { class: 'q' }, q.q, q.o, q.c)); }; addQ();

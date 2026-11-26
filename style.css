@@ -217,3 +217,14 @@ body.nolock{overflow:hidden}
 @keyframes ibin{from{transform:translateY(40px);opacity:0}}
 .ibar img{border-radius:12px;flex:none}.ibar .it{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.4}.ibar .it span{font-size:12px;color:var(--mut)}
 .ibar .dx{padding:4px}
+
+.botp{position:fixed;left:16px;bottom:78px;z-index:60;width:min(340px,calc(100vw - 32px));max-height:70vh;display:flex;flex-direction:column;border-radius:18px;background:var(--bg);border:1px solid var(--bd);box-shadow:0 18px 50px rgba(0,0,0,.45);overflow:hidden}
+.botp.hidden{display:none}
+.both{display:flex;justify-content:space-between;align-items:center;padding:12px 14px;background:linear-gradient(135deg,#25d366,#128c7e);color:#fff}
+.both .x{background:none;border:0;color:#fff;font-size:16px;cursor:pointer}
+.botl{padding:12px;overflow:auto;display:flex;flex-direction:column;gap:8px;flex:1;min-height:90px}
+.bm{max-width:88%;padding:9px 12px;border-radius:14px;background:rgba(120,150,255,.14);font-size:14px;line-height:1.6;align-self:flex-start}
+.bm.me{align-self:flex-end;background:rgba(37,211,102,.22)}
+.botm{display:flex;flex-wrap:wrap;gap:6px;padding:10px;border-top:1px solid rgba(120,150,255,.18)}
+.bopt{padding:7px 11px;border-radius:999px;border:1px solid rgba(120,150,255,.35);background:transparent;color:inherit;font:600 12.5px 'Cairo';cursor:pointer}
+.botl>*{flex-shrink:0}
