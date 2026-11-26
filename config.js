@@ -1,0 +1,2 @@
+// Public values only (the anon key is public by design; security comes from the database rules in schema.sql).
+window.APP_CONFIG = { SUPABASE_URL: "https://qorppomqxvbsplpuwqvx.supabase.co", SUPABASE_ANON_KEY: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InFvcnBwb21xeHZic3BscHV3cXZ4Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODc4NzQ1MDAsImV4cCI6MjEwMzQ1MDUwMH0.ROkjOJ7t2KLoyUfENisbAQIwUDOiV2HWenaKMguW0bo", PLATFORM_NAME: "منصة الكابتن عبد الناصر" };
