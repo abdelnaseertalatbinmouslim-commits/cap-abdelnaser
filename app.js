@@ -58,7 +58,7 @@ const nav = () => h('header', { class: 'nav' },
 const TI = { courses: 'book', items: 'file', exams: 'edit', results: 'trophy', notifs: 'bell', support: 'chat', profile: 'user', pend: 'clock', studs: 'users', send: 'send', res: 'trophy', xl: 'sheet', tix: 'chat', team: 'shield', me: 'user' };
 const go = v => { location.hash = '#/' + v; };
 const foot = () => h('div', { class: 'foot' }, OWNER + ' © ', new Date().getFullYear(), h('br'), 'خلفية الفيديو: UNC Kenan Stadium (CramBetter.com), CC BY 4.0 عبر Wikimedia Commons');
-const mount = (...k) => { document.body.classList.toggle('in-app', /^#\/(app|admin)/.test(location.hash)); const r = location.hash.replace(/^#\/?/, '').split('?')[0]; app.replaceChildren(nav(), ...k, ['', 'login', 'signup', 'app'].includes(r) ? fab() : null); tilt(app); scrollTo(0, 0); };
+const mount = (...k) => { document.body.classList.remove('nolock'); document.body.classList.toggle('in-app', /^#\/(app|admin)/.test(location.hash)); const r = location.hash.replace(/^#\/?/, '').split('?')[0]; app.replaceChildren(nav(), ...k, ['', 'login', 'signup', 'app'].includes(r) ? fab() : null); tilt(app); scrollTo(0, 0); };
 
 // ---------- home / CV ----------
 function home() {
@@ -113,6 +113,25 @@ function authForm(signup) {
     h('a', { class: 'back', href: '#/' }, ic('home', 16), 'الرئيسية'))), foot());
 }
 
+function sideNav(tabs, onPick) {
+  const cur = h('div', { class: 'cur' }), scrim = h('div', { class: 'scrim' });
+  const open = v => { drawer.classList.toggle('open', v); scrim.classList.toggle('open', v); document.body.classList.toggle('nolock', v); };
+  const items = tabs.map(([k, l], i) => { const b = h('button', { class: 'ni', style: '--i:' + i, onclick: () => { view = k; paint(); onPick(k); open(false); } }, h('span', { class: 'nic' }, ic(TI[k], 20)), h('span', { class: 'nl' }, l), h('span', { class: 'nb' })); b.dataset.k = k; return b; });
+  const paint = () => { items.forEach(b => b.classList.toggle('on', b.dataset.k === view)); const t = tabs.find(x => x[0] === view); cur.replaceChildren(ic(TI[view], 20), h('b', {}, t ? t[1] : '')); };
+  const act = (n, l, fn, extra) => h(extra ? 'a' : 'button', Object.assign({ class: 'ni sm2', onclick: fn }, extra || {}), h('span', { class: 'nic' }, ic(n, 20)), h('span', { class: 'nl' }, l));
+  const drawer = h('aside', { class: 'drawer', 'aria-label': 'menu' },
+    h('div', { class: 'dh' }, avatar(user, true), h('div', {}, h('b', {}, user.full_name), h('div', { class: 'mut' }, isStaff(user) ? (user.role === 'owner' ? 'المالك' : 'مشرف') : user.phone)), h('button', { class: 'dx', 'aria-label': 'close', onclick: () => open(false) }, ic('x', 20))),
+    h('nav', { class: 'dn' }, items),
+    h('div', { class: 'df' },
+      act('gear', 'الإعدادات', () => { open(false); settings(); }),
+      !isStaff(user) && act('chat', 'الدعم على واتساب', null, { href: waLink(), target: '_blank', rel: 'noopener' }),
+      act('home', 'الصفحة الرئيسية', () => go('')),
+      act('out', 'تسجيل الخروج', run(async () => { await api.signOut(); user = null; go(''); }))));
+  addEventListener('keydown', e => { if (e.key === 'Escape') open(false); });
+  paint();
+  return h('div', { class: 'shell' }, h('div', { class: 'sub' }, h('button', { class: 'hb', 'aria-label': 'القائمة', onclick: () => open(true) }, ic('menu', 22)), cur), scrim, drawer);
+}
+
 // ---------- student ----------
 async function student() {
   if (!user) return go('login');
@@ -126,7 +145,7 @@ async function student() {
     body.replaceChildren(h('div', { class: 'loader' }));
     try { const c = await ({ courses: sCourses, items: sItems, exams: sExams, results: sResults, notifs: sNotifs, support: sSupport, profile: () => profileView(false) })[view](); body.replaceChildren(c); tilt(body); } catch (e) { body.replaceChildren(h('div', { class: 'note' }, 'مقدرناش نحمّل الصفحة: ' + e.message)); }
   };
-  mount(h('div', { class: 'wrap' }, h('div', { class: 'row' }, avatar(user), h('div', {}, h('b', {}, 'أهلًا ' + user.full_name), h('div', { class: 'mut' }, user.phone))), tabBar(tabs, t => { view = t; draw(); }), body), foot()); draw();
+  mount(h('div', { class: 'wrap' }, sideNav(tabs, () => draw()), body), foot()); draw();
   function tabBar(ts, on) { const bar = h('div', { class: 'tabs' }); const paint = () => bar.replaceChildren(...ts.map(([k, l]) => h('button', { class: 'tab' + (k === view ? ' on' : ''), onclick: () => { on(k); paint(); } }, ic(TI[k], 16), l))); paint(); return bar; }
 }
 function gate() {
@@ -174,11 +193,10 @@ async function admin() {
   const owner = user.role === 'owner';
   const tabs = [['pend', 'طلبات جديدة'], ['studs', 'الطلاب'], ['courses', 'الكورسات'], ['send', 'إرسال'], ['exams', 'الاختبارات'], ['res', 'النتايج'], ['xl', 'Excel'], ['tix', 'الدعم'], ['team', 'الفريق'], ['me', 'حسابي']];
   view = tabs.some(t => t[0] === view) ? view : 'pend';
-  const body = h('div', {}), bar = h('div', { class: 'tabs' });
-  const paint = () => bar.replaceChildren(...tabs.map(([k, l]) => h('button', { class: 'tab' + (k === view ? ' on' : ''), onclick: () => { view = k; paint(); draw(); } }, ic(TI[k], 16), l)));
+  const body = h('div', {});
   const draw = async () => { body.replaceChildren(h('div', { class: 'loader' })); try { const c = await ({ pend: aPend, studs: aStuds, courses: aCourses, send: aSend, exams: aExams, res: aRes, xl: aXl, tix: aTix, team: () => aTeam(owner), me: () => aMe(owner) })[view](); body.replaceChildren(c); tilt(body); } catch (e) { body.replaceChildren(h('div', { class: 'note' }, 'خطأ: ' + e.message)); } };
   window._redraw = draw;
-  mount(h('div', { class: 'wrap' }, h('div', { class: 'row' }, avatar(user), h('div', {}, h('b', {}, user.full_name), h('div', { class: 'mut' }, owner ? 'المالك' : 'مشرف'))), bar, body), foot()); paint(); draw();
+  mount(h('div', { class: 'wrap' }, sideNav(tabs, () => draw()), body), foot()); draw();
 }
 const redraw = () => window._redraw && window._redraw();
 async function aPend() {
