@@ -1,6 +1,6 @@
 // Tiny service worker: caches the app shell so it opens fast and works with a weak connection.
 // Same-origin GET only (never the database), stale-while-revalidate, skips video.
-const V = 'cap-v5', SHELL = ['./', 'index.html', 'style.css', 'app.js', 'api.js', 'fx.js', 'icons.js', 'theme.js', 'config.js', 'assets/owner.webp', 'assets/logo.webp', 'manifest.webmanifest'];
+const V = 'cap-v10', SHELL = ['./', 'index.html', 'style.css', 'app.js', 'api.js', 'fx.js', 'icons.js', 'theme.js', 'config.js', 'assets/owner.webp', 'assets/logo.webp', 'manifest.webmanifest'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(V).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== V).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
 self.addEventListener('fetch', e => {

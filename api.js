@@ -10,12 +10,14 @@ async function live() {
   const sb = createClient(C.SUPABASE_URL, C.SUPABASE_ANON_KEY);
   const T = (t, s = '*') => sb.from(t).select(s);
   return {
-    async me() { const { data: { user } } = await sb.auth.getUser(); if (!user) return null; return ok(await T('profiles', 'id,phone,full_name,email,avatar,role,status').eq('id', user.id).single()); },
-    async signUp(phone, pass, name) { ok(await sb.auth.signUp({ email: emailOf(phone), password: pass, options: { data: { full_name: name } } })); },
+    async me() { const { data: { user } } = await sb.auth.getUser(); if (!user) return null; return ok(await T('profiles', 'id,phone,full_name,email,avatar,role,status,followed_channel,year').eq('id', user.id).single()); },
+    async signUp(phone, pass, name, year) { ok(await sb.auth.signUp({ email: emailOf(phone), password: pass, options: { data: { full_name: name, year } } })); },
+    async setStudentYear(id, y) { ok(await sb.rpc('set_student_year', { p_id: id, p_year: y })); },
     async signIn(phone, pass) { ok(await sb.auth.signInWithPassword({ email: emailOf(phone), password: pass })); },
     async signOut() { await sb.auth.signOut(); },
     async verifyCode(code) { return ok(await sb.rpc('verify_code', { p_code: code })); },
     async updateProfile(n, e, a) { ok(await sb.rpc('update_profile', { p_name: n, p_email: e, p_avatar: a })); },
+    async markChannel() { try { await sb.rpc('mark_channel'); } catch (e) { } },
     async changePassword(p) { ok(await sb.auth.updateUser({ password: p })); },
     async changePhone(p) { ok(await sb.rpc('change_my_phone', { p_phone: normPhone(p) })); },
     async courses() { return ok(await T('courses').order('id', { ascending: false })); },
@@ -32,7 +34,7 @@ async function live() {
     async myResults() { return ok(await T('results').order('id', { ascending: false })); },
     // staff
     async pending() { return ok(await T('pending_students')); },
-    async students() { return ok(await T('profiles', 'id,phone,full_name,email,status,role,on_roster,created_at').eq('role', 'student').order('created_at', { ascending: false })); },
+    async students() { return ok(await T('profiles', 'id,phone,full_name,email,status,role,on_roster,created_at,year').eq('role', 'student').order('created_at', { ascending: false })); },
     async decide(id, d) { ok(await sb.rpc('decide_student', { p_id: id, p_decision: d })); },
     async regen(id) { ok(await sb.rpc('regen_code', { p_id: id })); },
     async studentCourses(id) { return ok(await T('student_courses', 'course_id').eq('student_id', id)).map(x => x.course_id); },

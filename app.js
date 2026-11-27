@@ -31,7 +31,7 @@ const bgv = $('#bgv');
 function applyMedia() {
   const lite = isLite() || matchMedia('(prefers-reduced-motion: reduce)').matches; document.body.classList.toggle('lite', lite);
   if (lite) { bgv.classList.remove('on'); bgv.pause(); return; }
-  if (!bgv.getAttribute('src')) { if (document.readyState !== 'complete') return addEventListener('load', () => setTimeout(applyMedia, 2500), { once: true }); bgv.preload = 'auto'; bgv.src = 'assets/stadium.webm'; bgv.addEventListener('canplay', () => { bgv.classList.add('on'); bgv.play().catch(() => { }); }, { once: true }); bgv.addEventListener('error', () => bgv.remove(), { once: true }); }
+  if (!bgv.getAttribute('src')) { if (document.readyState !== 'complete') return addEventListener('load', () => setTimeout(applyMedia, 2500), { once: true }); bgv.preload = 'auto'; bgv.src = 'https://upload.wikimedia.org/wikipedia/commons/transcoded/9/98/UNC_chapel_hill_kenan_football_stadium_aerial.webm/UNC_chapel_hill_kenan_football_stadium_aerial.webm.240p.vp9.webm'; bgv.addEventListener('canplay', () => { bgv.classList.add('on'); bgv.play().catch(() => { }); }, { once: true }); bgv.addEventListener('error', () => bgv.remove(), { once: true }); }
   else { bgv.classList.add('on'); bgv.play().catch(() => { }); }
 }
 document.addEventListener('visibilitychange', () => { if (document.hidden) bgv.pause(); else if (bgv.classList.contains('on')) bgv.play().catch(() => { }); });
@@ -140,22 +140,25 @@ function home() {
 // ---------- auth ----------
 function authForm(signup) {
   const inp = (icn, el, tail) => h('div', { class: 'inp' }, h('span', { class: 'ii' }, ic(icn, 18)), el, tail);
-  const ph = h('input', { type: 'tel', inputmode: 'tel', placeholder: '01xxxxxxxxx', autocomplete: 'username', dir: 'ltr' }), pw = h('input', { type: 'password', placeholder: '٨ حروف على الأقل', autocomplete: signup ? 'new-password' : 'current-password', dir: 'ltr' }), nm = h('input', { placeholder: 'اسمك الثلاثي', autocomplete: 'name' }), er = h('div', { class: 'err' });
+  const ph = h('input', { type: 'tel', inputmode: 'tel', placeholder: '01xxxxxxxxx', autocomplete: 'username', dir: 'ltr' }), pw = h('input', { type: 'password', placeholder: '٨ حروف على الأقل', autocomplete: signup ? 'new-password' : 'current-password', dir: 'ltr' }), nm = h('input', { placeholder: 'اسمك الثلاثي', autocomplete: 'name' }), er = h('div', { class: 'err' }); let yearV = null;
+  const yBtns = [1, 2].map(n => h('button', { type: 'button', class: 'btn sec yopt', onclick: () => { yearV = n; yBtns.forEach((b, i) => b.classList.toggle('on', i + 1 === n)); } }, n === 1 ? 'الفرقة الأولى' : 'الفرقة الثانية'));
   const eye = h('button', { type: 'button', class: 'eye', 'aria-label': 'show', onclick: () => { const v = pw.type === 'password'; pw.type = v ? 'text' : 'password'; eye.replaceChildren(ic(v ? 'eyeoff' : 'eye', 18)); } }, ic('eye', 18));
   const submit = async () => {
-    er.textContent = ''; const p = normPhone(ph.value);
+    er.textContent = '';
+    const p = normPhone(ph.value);
     if (!/^\+[0-9]{8,15}$/.test(p)) return er.textContent = 'رقم التليفون مش مظبوط';
     if (pw.value.length < 8) return er.textContent = 'كلمة السر لازم ٨ حروف على الأقل';
     if (signup && nm.value.trim().length < 2) return er.textContent = 'اكتب اسمك';
+    if (signup && !yearV) return er.textContent = 'اختار فرقتك';
     btn.disabled = true;
-    try { if (signup) await api.signUp(p, pw.value, nm.value.trim()); await api.signIn(p, pw.value); user = await api.me(); go(isStaff(user) ? 'admin' : 'app'); } catch (e) { er.textContent = /Invalid login/i.test(e.message) ? 'الرقم أو كلمة السر غلط' : e.message; btn.disabled = false; }
+    try { if (signup) await api.signUp(p, pw.value, nm.value.trim(), yearV); await api.signIn(p, pw.value); user = await api.me(); go(isStaff(user) ? 'admin' : 'app'); } catch (e) { er.textContent = /Invalid login/i.test(e.message) ? 'الرقم أو كلمة السر غلط' : e.message; btn.disabled = false; }
   };
   const btn = h('button', { class: 'btn big', onclick: submit }, signup ? 'إنشاء الحساب' : 'تسجيل الدخول', ic('arrow', 18));
   [ph, pw, nm].forEach(i => i.addEventListener('keydown', e => { if (e.key === 'Enter') submit(); }));
   mount(h('div', { class: 'wrap' }, h('div', { class: 'card form auth', 'data-tilt': 0 },
     h('div', { class: 'ah' }, h('div', { class: 'photo sm' }, h('i', { class: 'orbit' }), h('img', { src: 'assets/owner.webp', alt: OWNER, width: 96, height: 96 })), h('div', { class: 'at' }, OWNER), h('h2', {}, signup ? 'إنشاء حساب طالب' : 'أهلا بعودتك'), h('div', { class: 'mut' }, signup ? 'سجّل بياناتك وهتوصلك الموافقة من الكابتن' : 'سجّل دخولك لمتابعة كورساتك')),
-    signup && field('الاسم', inp('user', nm)), field('رقم التليفون', inp('phone', ph)), field('كلمة السر', inp('lock', pw, eye)), er, btn,
-    signup && h('div', { class: 'note' }, 'بعد التسجيل، الكابتن بيراجع بياناتك ويفعّل حسابك. وتدخل بعد كده برقمك وكلمة السر بس.'),
+    h('div', { class: 'gatedform' }, signup && field('الاسم', inp('user', nm)), field('رقم التليفون', inp('phone', ph)), field('كلمة السر', inp('lock', pw, eye)), signup && field('الفرقة', h('div', { class: 'yrow' }, yBtns)), er, btn,
+      signup && h('div', { class: 'note' }, 'بعد التسجيل، الكابتن بيراجع بياناتك ويفعّل حسابك. وتدخل بعد كده برقمك وكلمة السر بس.')),
     h('div', { class: 'alt' }, signup ? 'عندك حساب؟ ' : 'ملكش حساب؟ ', h('a', { href: signup ? '#/login' : '#/signup' }, signup ? 'ادخل' : 'سجّل دلوقتي')),
     h('a', { class: 'back', href: '#/' }, ic('home', 16), 'الرئيسية'))), foot());
 }
@@ -184,6 +187,7 @@ async function student() {
   if (!user) return go('login');
   if (isStaff(user)) return go('admin');
   if (user.status !== 'active') return gate();
+  if (!user.followed_channel) return channelStep();
   mount(h('div', { class: 'wrap' }, h('div', { class: 'loader' })));
   const tabs = [['library', 'المكتبة'], ['courses', 'الكورسات'], ['items', 'ليا أنا'], ['exams', 'الاختبارات'], ['results', 'نتايجي'], ['notifs', 'الإشعارات'], ['support', 'الدعم'], ['profile', 'بروفايلي']];
   view = view || 'library'; if (!tabs.some(t => t[0] === view)) view = 'library';
@@ -194,6 +198,19 @@ async function student() {
   };
   mount(h('div', { class: 'wrap' }, sideNav(tabs, () => draw()), h('div', {}, pushBanner(), body)), foot()); draw();
   function tabBar(ts, on) { const bar = h('div', { class: 'tabs' }); const paint = () => bar.replaceChildren(...ts.map(([k, l]) => h('button', { class: 'tab' + (k === view ? ' on' : ''), onclick: () => { on(k); paint(); } }, ic(TI[k], 16), l))); paint(); return bar; }
+}
+const CHANNEL_URL = 'https://whatsapp.com/channel/0029VbDGX1rJpe8ZM6H5h02T';
+function channelStep() {
+  const confirmBtn = h('button', { class: 'btn big', disabled: true, onclick: run(async () => { await api.markChannel(); user.followed_channel = true; toast('تمام، أهلا بيك'); student(); }) }, ic('check', 18), 'اشتركت، ادخل المكتبة');
+  mount(h('div', { class: 'wrap' }, h('div', { class: 'card form auth', 'data-tilt': 0 },
+    h('div', { class: 'ah' }, h('div', { class: 'tic c', style: 'width:64px;height:64px;background:rgba(37,211,102,.18)' }, ic('chat', 30)), h('h2', { style: 'margin-top:10px' }, 'تم تفعيل حسابك'), h('div', { class: 'mut' }, 'خطوة أخيرة قبل ما تدخل المكتبة')),
+    h('div', { class: 'card', style: 'background:linear-gradient(160deg,rgba(37,211,102,.14),rgba(37,211,102,.04));border:1px solid rgba(37,211,102,.35);padding:16px;margin:14px 0' },
+      h('b', { style: 'display:block;font-size:15px;margin-bottom:6px' }, 'اشترك في قناة الكابتن على واتساب'),
+      h('div', { class: 'mut', style: 'font-size:13px;line-height:1.6' }, 'كل الملفات والإعلانات بتنزل على القناة الأول. افتح القناة واشترك، وبعدها اضغط "اشتركت".'),
+      h('a', { class: 'btn wa big', style: 'display:flex;justify-content:center;margin-top:12px', href: CHANNEL_URL, target: '_blank', rel: 'noopener', onclick: () => { confirmBtn.disabled = false; } }, ic('chat', 18), 'افتح القناة على واتساب'),
+      h('div', { class: 'mut', style: 'font-size:11.5px;margin-top:8px;text-align:center' }, 'واتساب مش بيقولنا مين اشترك فعلاً، فالتأكيد هنا على مسؤوليتك.')),
+    confirmBtn,
+    h('button', { class: 'btn sec sm', style: 'margin:14px auto 0;display:flex', onclick: run(async () => { await api.signOut(); user = null; go(''); }) }, ic('out', 16), 'خروج'))), foot());
 }
 function gate() {
   const msg = { pending: 'تم إنشاء حسابك. الكابتن هيراجع بياناتك ويفعّل الحساب. اضغط تحديث الحالة بعد شوية، أو كلّم الكابتن عشان يسرّع التفعيل.', code_verified: 'تم إنشاء حسابك. مستني موافقة الكابتن.', rejected: 'تم رفض الحساب. تواصل مع الكابتن.', blocked: 'الحساب مقفول. تواصل مع الكابتن.' }[user.status];
@@ -264,7 +281,7 @@ async function aPend() {
 }
 async function aStuds() {
   const ss = await api.students(), q = h('input', { placeholder: 'ابحث بالاسم أو الرقم' }), list = h('div', {});
-  const paint = () => { const t = q.value.trim(); list.replaceChildren(...ss.filter(s => !t || (s.full_name + s.phone).includes(t)).map(s => h('div', { class: 'row' }, avatar(s), h('div', { style: 'flex:1;min-width:140px' }, h('b', {}, s.full_name), h('div', { class: 'mut', style: 'direction:ltr;text-align:right' }, s.phone)), badge(s.status),
+  const paint = () => { const t = q.value.trim(); list.replaceChildren(...ss.filter(s => !t || (s.full_name + s.phone).includes(t)).map(s => h('div', { class: 'row' }, avatar(s), h('div', { style: 'flex:1;min-width:140px' }, h('b', {}, s.full_name), h('div', { class: 'mut', style: 'direction:ltr;text-align:right' }, s.phone)), badge(s.status), h('span', { class: 'chip' }, s.year ? LY[s.year - 1] : 'بدون فرقة'),
     h('button', { class: 'btn sm sec', onclick: () => studentModal(s) }, 'إدارة')))); }; q.oninput = paint; paint();
   return h('div', { class: 'card' }, q, h('div', { class: 'mut', style: 'margin:6px 0' }, ss.length + ' طالب'), list);
 }
@@ -272,6 +289,7 @@ async function studentModal(s) {
   const [cs, mine] = await Promise.all([api.courses(), api.studentCourses(s.id)]), on = new Set(mine);
   const t = h('input', { placeholder: 'عنوان الإشعار' }), b = h('textarea', { placeholder: 'نص الإشعار' });
   modal([h('div', { class: 'row' }, avatar(s, true), h('div', {}, h('h2', {}, s.full_name), h('div', { style: 'direction:ltr' }, s.phone), s.email && h('div', { class: 'mut' }, s.email), badge(s.status))),
+    h('div', { class: 'row' }, h('b', {}, 'الفرقة:'), (() => { const sel = h('select', { style: 'width:auto' }, h('option', { value: '' }, 'مش محددة (بيشوف كل الفرق)'), LY.map((l, i) => h('option', { value: i + 1 }, l))); sel.value = s.year || ''; sel.onchange = run(async () => { await api.setStudentYear(s.id, sel.value ? +sel.value : null); s.year = sel.value ? +sel.value : null; toast('اتحدّثت الفرقة'); }); return sel; })()),
     h('div', { class: 'row' }, s.status === 'active' ? h('button', { class: 'btn sm bad', onclick: run(async () => { await api.decide(s.id, 'blocked'); closeModal(); toast('اتقفل'); redraw(); }) }, 'قفل الحساب') : h('button', { class: 'btn sm', onclick: run(async () => { await api.decide(s.id, 'active'); closeModal(); toast('اتفتح'); redraw(); }) }, 'فتح / تفعيل الحساب')),
     h('h3', {}, 'الكورسات الظاهرة للطالب'), h('div', { class: 'mut' }, 'الكورسات المتعلّمة "مختارين" بس هي اللي بتتحدد هنا. كورسات "للكل" ظاهرة دايمًا.'),
     cs.map(c => h('label', { style: 'display:flex;gap:8px;align-items:center' }, h('input', { type: 'checkbox', style: 'width:auto', checked: on.has(c.id), onchange: run(async ev => { await api.setStudentCourse(s.id, c.id, ev.target.checked); }) }), c.title, c.visibility === 'all' ? h('span', { class: 'chip' }, 'للكل') : h('span', { class: 'chip' }, 'مختارين'))),
@@ -411,7 +429,7 @@ async function openLib(it, btn) {
 
 async function sLibrary() {
   const tree = await api.tree();
-  const st = { y: null, t: null, s: null };
+  const st = { y: (user && user.year) || null, t: null, s: null }; const fy = (user && user.year) || null;
   const root = h('div', {});
   const nameOf = sid => (tree.find(r => r.subject_id === sid) || {}).name || '';
   const subjIds = (y, t) => [...new Set(tree.filter(r => r.year === y && r.term === t).map(r => r.subject_id))];
@@ -419,8 +437,8 @@ async function sLibrary() {
   const count = (sid, sec) => tree.filter(r => r.subject_id === sid && (!sec || r.section === sec)).reduce((a, r) => a + (+r.n || 0), 0);
 
   const crumb = () => {
-    const bits = [h('button', { class: 'cb', onclick: () => { st.y = st.t = st.s = null; paint(); } }, 'المكتبة')];
-    if (st.y) bits.push(h('span', { class: 'csep' }, '‹'), h('button', { class: 'cb', onclick: () => { st.t = st.s = null; paint(); } }, LY[st.y - 1]));
+    const bits = [h('button', { class: 'cb', onclick: () => { st.y = fy; st.t = st.s = null; paint(); } }, 'المكتبة')];
+    if (st.y && !fy) bits.push(h('span', { class: 'csep' }, '‹'), h('button', { class: 'cb', onclick: () => { st.t = st.s = null; paint(); } }, LY[st.y - 1]));
     if (st.t) bits.push(h('span', { class: 'csep' }, '‹'), h('button', { class: 'cb', onclick: () => { st.s = null; paint(); } }, LT[st.t - 1]));
     if (st.s) bits.push(h('span', { class: 'csep' }, '‹'), h('span', { class: 'cb on' }, nameOf(st.s)));
     return h('div', { class: 'crumbs' }, ...bits);
@@ -456,7 +474,7 @@ async function sLibrary() {
         h('div', { class: 'bmeta' }, [secName(it.section), it.pages ? it.pages + ' صفحة' : null, fmtSize(it.size_bytes)].filter(Boolean).join(' • ')),
         it.note ? h('div', { class: 'bmeta' }, it.note) : null,
         (it.url || it.storage_path)
-          ? h('button', { class: 'btn sm bbtn', onclick: ev => openLib(it, ev.currentTarget) }, ic('file', 15), it.url ? 'افتح الرابط' : 'تحميل')
+          ? h('button', { class: 'btn sm bbtn', onclick: ev => openLib(it, ev.currentTarget) }, ic('file', 15), it.url ? (/t\.me\//.test(it.url) ? (/\?start=/.test(it.url) ? 'استلم الملف على تيليجرام' : 'افتح على تليجرام') : 'افتح الرابط') : 'تحميل')
           : h('button', { class: 'btn sm sec bbtn', disabled: true, title: 'الرابط لسه مش متاح' }, ic('clock', 15), 'الرابط قريبًا')));
     const groups = LS.map(([k, l, i]) => [k, l, i, items.filter(x => x.section === k)]).filter(g => g[3].length);
     return [crumb(), h('h2', { class: 'libh' }, nameOf(st.s)), groups.length ? groups.map(([k, l, i, arr]) => h('div', { style: 'margin-bottom:18px' }, h('h3', { class: 'sech' }, ic(i, 18), ' ' + l, h('span', { class: 'chip', style: 'margin-inline-start:8px' }, arr.length)), h('div', { class: 'bgrid' }, arr.map(card)))) : h('div', { class: 'note' }, 'المادة دي لسه فاضية.')];
