@@ -24,6 +24,7 @@ async function live() {
     async savePush(s) { const j = s.toJSON(); ok(await sb.from('push_subscriptions').upsert({ user_id: (await sb.auth.getUser()).data.user.id, endpoint: j.endpoint, p256dh: j.keys.p256dh, auth: j.keys.auth }, { onConflict: 'endpoint' })); },
     async myItems() { return ok(await T('student_items').order('id', { ascending: false })); },
     async notifications() { return ok(await T('notifications').order('created_at', { ascending: false }).limit(60)); },
+    async latestNotif() { return ok(await T('notifications', 'id').order('id', { ascending: false }).limit(1)); },
     async tickets() { return ok(await T('support_tickets').order('id', { ascending: false })); },
     async newTicket(subject, message, uid) { ok(await sb.from('support_tickets').insert({ subject, message, user_id: uid })); },
     async exams() { return ok(await T('exams', 'id,course_id,title,description,questions,published').order('id', { ascending: false })); },
@@ -57,6 +58,18 @@ async function live() {
     async delResult(id) { ok(await sb.from('results').delete().eq('id', id)); },
     async importRoster(rows) { for (let i = 0; i < rows.length; i += 200) ok(await sb.from('roster').upsert(rows.slice(i, i + 200))); },
     async importResults(rows) { for (let i = 0; i < rows.length; i += 200) ok(await sb.from('results').insert(rows.slice(i, i + 200))); },
+    async subjects() { return ok(await T('subjects', 'id,year,term,name,position')); },
+    async tree() { return ok(await sb.rpc('library_tree')); },
+    async libItems(sid) { return ok(await T('library_items', 'id,subject_id,section,title,kind,url,storage_path,size_bytes,note,pages,cover_path,created_at').eq('subject_id', sid).eq('published', true).order('created_at', { ascending: false })); },
+    async covers(paths) { const out = {}; if (!paths || !paths.length) return out; const r = await sb.storage.from('library').createSignedUrls(paths, 3600); (r.data || []).forEach((x, i) => { if (x && x.signedUrl) out[paths[i]] = x.signedUrl; }); return out; },
+    async signed(path, secs = 120, dl = null) { const r = await sb.storage.from('library').createSignedUrl(path, secs, dl ? { download: dl } : undefined); if (r.error) throw new Error(r.error.message); return r.data.signedUrl; },
+    async upload(path, file) { const r = await sb.storage.from('library').upload(path, file, { cacheControl: '3600', upsert: false, contentType: file.type || 'application/octet-stream' }); if (r.error) throw new Error(r.error.message); return path; },
+    async publishItem(o) { return ok(await sb.rpc('publish_item', o)); },
+    async addSubject(year, term, name) { ok(await sb.from('subjects').insert({ year, term, name })); },
+    async delSubject(id) { ok(await sb.from('subjects').delete().eq('id', id)); },
+    async delItem(id) { ok(await sb.from('library_items').delete().eq('id', id)); },
+    async delFile(path) { await sb.storage.from('library').remove([path]); },
+    async staffLib() { return ok(await T('library_items', 'id,subject_id,section,title,kind,url,storage_path,size_bytes,created_at').order('id', { ascending: false }).limit(200)); },
     async staff() { return ok(await sb.rpc('staff_list')); },
     async setRole(phone, role) { ok(await sb.rpc('set_role', { p_phone: normPhone(phone), p_role: role })); },
     async reply(id, reply) { ok(await sb.from('support_tickets').update({ reply, status: 'answered' }).eq('id', id)); },
@@ -79,12 +92,22 @@ function mock() {
     sc: {}, exams: [{ id: 1, course_id: null, title: 'اختبار قصير: الجمباز', questions: [{ q: 'كم عدد أجهزة الجمباز الفني للرجال؟', o: ['4', '6', '8', '5'] }, { q: 'أي جهاز من الأرضية؟', o: ['حلق', 'بساط حركات أرضية', 'عقلة', 'حصان'] }], published: true }],
     keys: { 1: [1, 1] }, results: [{ id: 1, phone: '+201000000000', title: 'اختبار منتصف الترم', score: 17, max: 20, note: 'ممتاز', created_at: '2026-11-20T10:00:00Z' }], roster: [],
   };
+  db.subs = [{ id: 11, year: 1, term: 1, name: 'فسيولوجيا التمرين', position: 0 }, { id: 12, year: 1, term: 1, name: 'مبادئ التدريب الرياضي', position: 0 }, { id: 13, year: 1, term: 2, name: 'الجمباز', position: 0 }];
+  db.lib = [
+    { id: 101, subject_id: 11, section: 'summary', title: 'تلخيص المحاضرة الأولى', kind: 'pdf', storage_path: 'demo/s1.pdf', size_bytes: 820000, created_at: '2026-11-26T20:00:00Z' },
+    { id: 102, subject_id: 11, section: 'sheet', title: 'شيت استجابة الجسم للتدريب', kind: 'pdf', storage_path: 'demo/s2.pdf', size_bytes: 1400000, created_at: '2026-11-26T19:00:00Z' },
+    { id: 103, subject_id: 11, section: 'exam', title: 'امتحان الترم الأول 2025', kind: 'pdf', storage_path: 'demo/e1.pdf', size_bytes: 640000, created_at: '2026-11-25T10:00:00Z' },
+    { id: 104, subject_id: 12, section: 'lesson', title: 'شرح مبادئ الحمل التدريبي', kind: 'video', url: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ', created_at: '2026-11-24T10:00:00Z' },
+  ];
+  db.tree = () => { const out = []; db.subs.forEach(s => { const secs = db.lib.filter(i => i.subject_id === s.id).reduce((a, i) => { a[i.section] = (a[i.section] || 0) + 1; return a; }, {}); if (!Object.keys(secs).length) out.push({ subject_id: s.id, year: s.year, term: s.term, name: s.name, section: null, n: 0 }); Object.entries(secs).forEach(([k, n]) => out.push({ subject_id: s.id, year: s.year, term: s.term, name: s.name, section: k, n })); }); return out; };
+  db.ensureSub = (name, y, t) => { const f = db.subs.find(s => s.name === name && s.year == y && s.term == t); if (f) return f.id; const id = Date.now(); db.subs.push({ id, year: +y, term: +t, name, position: 0 }); return id; };
+
   return {
     async me() { return user; }, signUp: nope, signIn: nope, async signOut() { user = null; }, verifyCode: nope,
     async updateProfile(n, e, a) { Object.assign(user, { full_name: n, email: e, avatar: a }); }, async changePassword() { nope(); }, async changePhone() { nope(); },
     async courses() { return db.courses; }, async lessons(id) { return db.lessons.filter(l => l.course_id == id); },
     async askBot(m) { const t = m[m.length - 1].text; return /اختبار/.test(t) ? { reply: 'جهزتلك اختبار، راجعه وأكد.', action: { type: 'exam', title: 'اختبار تجريبي', questions: [{ q: 'سؤال تجريبي؟', o: ['أ', 'ب', 'ج', 'د'], c: 1 }] } } : /إشعار|اشعار/.test(t) ? { reply: 'جهزتلك الإشعار، راجعه وأكد.', action: { type: 'notify', title: 'تنبيه من الكابتن', body: 'محاضرة بكرة الساعة 6.' } } : { reply: 'ملخص: أهم النقاط مترتبة هنا (عرض تجريبي).', action: null }; },
-    async savePush() { }, async myItems() { return db.items; }, async notifications() { return db.notifs; }, async tickets() { return db.tickets; },
+    async savePush() { }, async myItems() { return db.items; }, async notifications() { return db.notifs; }, async latestNotif() { return [{ id: db.notifs[0] ? db.notifs[0].id : 0 }]; }, async tickets() { return db.tickets; },
     async newTicket(s, m) { db.tickets.unshift({ id: Date.now(), subject: s, message: m, reply: null, status: 'open' }); },
     async exams() { return db.exams; },
     async submitExam(id, a) { const k = db.keys[id]; const s = a.filter((x, i) => x === k[i]).length; db.results.unshift({ id: Date.now(), phone: user.phone, title: db.exams.find(e => e.id == id).title, score: s, max: k.length, created_at: new Date().toISOString() }); return { score: s, max: k.length }; },
@@ -101,6 +124,10 @@ function mock() {
     async adminExams() { return db.exams; }, async addExam(t, c, qs, ans) { const e = { id: Date.now(), title: t, course_id: c, questions: qs, published: true }; db.exams.unshift(e); db.keys[e.id] = ans; return e; }, async delExam(id) { db.exams = db.exams.filter(e => e.id != id); },
     async results() { return db.results; }, async addResult(r) { db.results.unshift({ id: Date.now(), created_at: new Date().toISOString(), ...r }); }, async delResult(id) { db.results = db.results.filter(r => r.id != id); },
     async importRoster(rows) { db.roster.push(...rows); }, async importResults(rows) { rows.forEach(r => db.results.unshift({ id: Math.random(), created_at: new Date().toISOString(), ...r })); },
+    async subjects() { return db.subs; }, async tree() { return db.tree(); }, async libItems(sid) { return db.lib.filter(i => i.subject_id == sid); },
+    async signed(p) { return 'https://example.com/' + p; }, async covers() { return {}; }, async upload() { return 'demo/x.pdf'; },
+    async publishItem(o) { const sid = db.ensureSub(o.p_subject, o.p_year, o.p_term); db.lib.unshift({ id: Date.now(), subject_id: sid, section: o.p_section, title: o.p_title, kind: o.p_kind || 'pdf', url: o.p_url || null, storage_path: o.p_storage_path || null, size_bytes: o.p_size || null, note: o.p_note || null, created_at: new Date().toISOString() }); return 1; },
+    async addSubject(y, t, n) { db.ensureSub(n, y, t); }, async delSubject(id) { db.subs = db.subs.filter(s => s.id != id); db.lib = db.lib.filter(i => i.subject_id != id); }, async delItem(id) { db.lib = db.lib.filter(i => i.id != id); }, async delFile() { }, async staffLib() { return db.lib; },
     async staff() { return [{ id: 'u1', phone: '+20••••••••••', full_name: 'المالك', role: 'owner' }]; }, setRole: nope,
     async reply(id, r) { const t = db.tickets.find(x => x.id === id); if (t) { t.reply = r; t.status = 'answered'; } },
   };
