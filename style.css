@@ -355,3 +355,54 @@ body.nolock{overflow:hidden}
 @media(prefers-reduced-motion:reduce){.pn{animation:none;opacity:1;transform:none}}
 
 .yrow{display:flex;gap:8px}.yopt{flex:1;justify-content:center}.yopt.on{background:var(--accent,#d4a437);color:#111;border-color:transparent;box-shadow:0 0 0 2px rgba(212,164,55,.45)}
+
+/* ================= v4 ULTRA — 3D luxury pass (Cairo/Tajawal/Orbitron) ================= */
+:root{--fnum:'Orbitron','Cairo',sans-serif}
+::selection{background:var(--gold);color:#14100a}
+html{scrollbar-width:thin;scrollbar-color:rgba(255,200,61,.55) transparent}
+::-webkit-scrollbar{width:9px}::-webkit-scrollbar-thumb{background:linear-gradient(180deg,var(--gold),var(--cy));border-radius:99px}::-webkit-scrollbar-track{background:transparent}
+#bg3d{position:fixed;inset:0;width:100%;height:100%;z-index:-2;pointer-events:none;opacity:.8}
+body{font-family:'Cairo','Tajawal',system-ui,-apple-system,'Segoe UI',Tahoma,sans-serif}
+h1,h2,h3,.btn,.tab,.ni,.chip{font-family:'Cairo','Tajawal',system-ui,sans-serif}
+.ck-t,.stat b,.hcard .num{font-family:var(--fnum);font-variant-numeric:tabular-nums}
+/* --- hero stage: ambient light orbs --- */
+.hero{position:relative;isolation:isolate}
+.hero::before,.hero::after{content:"";position:absolute;border-radius:50%;filter:blur(70px);pointer-events:none;z-index:-1;opacity:.5;animation:float 10s ease-in-out infinite}
+.hero::before{width:340px;height:340px;top:-40px;inset-inline-start:-60px;background:radial-gradient(circle,rgba(255,200,61,.5),transparent 65%)}
+.hero::after{width:300px;height:300px;bottom:-30px;inset-inline-end:-40px;background:radial-gradient(circle,rgba(39,225,255,.45),transparent 65%);animation-delay:-5s}
+/* --- THE circular portrait: true circle, layered rings, 3D tilt + float --- */
+.photo{width:min(66vw,280px);transform:perspective(1100px) rotateY(calc(var(--px)*16deg)) rotateX(calc(var(--py)*-12deg));transition:transform .25s ease-out;filter:drop-shadow(0 24px 44px rgba(0,0,0,.5))}
+.photo::before{inset:-9px;background:conic-gradient(from 0deg,var(--gold),var(--pk),var(--cy),var(--gold));-webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 4px),#000 calc(100% - 3px));mask:radial-gradient(farthest-side,transparent calc(100% - 4px),#000 calc(100% - 3px));filter:drop-shadow(0 0 14px rgba(255,200,61,.55));animation:spin 6s linear infinite}
+.photo::after{inset:-24px;border:2px dashed rgba(39,225,255,.4);animation:spin 22s linear infinite reverse}
+.photo .orbit{inset:-9px;animation-duration:7s}
+.photo img{animation:floatY 6.5s ease-in-out infinite;box-shadow:0 0 0 5px var(--bg),0 0 0 7px rgba(255,200,61,.5),0 22px 55px rgba(0,0,0,.55),0 0 65px rgba(39,225,255,.3)}
+@keyframes floatY{0%,100%{transform:translateY(0)}50%{transform:translateY(-9px)}}
+@media(min-width:860px){.photo{width:330px}}
+.photo.sm{width:96px}.photo.sm img{animation:none}
+/* brand avatar in the top bar — same circular language */
+.bph{box-shadow:0 0 16px rgba(255,200,61,.5),0 0 26px rgba(39,225,255,.25)}
+/* --- name: futuristic Latin face + shine --- */
+.name{font-family:var(--fnum)!important;font-weight:800;letter-spacing:.5px;text-shadow:none;filter:drop-shadow(0 6px 22px rgba(255,200,61,.35))!important}
+.tag{font-family:var(--fnum);font-size:11.5px}
+/* --- cards: gradient-border glass, one radius everywhere --- */
+.card{border-radius:22px;border:1px solid transparent;background:linear-gradient(var(--card),var(--card)) padding-box,linear-gradient(140deg,rgba(255,200,61,.45),rgba(39,225,255,.28) 45%,rgba(255,61,139,.3)) border-box;box-shadow:0 14px 40px rgba(0,0,0,.38),inset 0 1px 0 rgba(255,255,255,.05)}
+:root[data-theme=light] .card{background:linear-gradient(rgba(255,255,255,.85),rgba(255,255,255,.85)) padding-box,linear-gradient(140deg,rgba(180,95,0,.4),rgba(0,111,158,.3)) border-box}
+.card:hover{box-shadow:0 20px 54px rgba(39,225,255,.16),0 14px 40px rgba(0,0,0,.4)}
+/* --- section headers: rhythm + glowing marker --- */
+.sh{margin:46px 0 14px;border-inline-start:0;padding-inline-start:0;display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+.sh h2{font-size:clamp(22px,4.6vw,30px);background:linear-gradient(90deg,var(--tx),var(--gold));-webkit-background-clip:text;background-clip:text;color:transparent}
+.sh::before{content:"";width:12px;height:12px;border-radius:4px;background:linear-gradient(135deg,var(--gold),var(--cy));box-shadow:0 0 14px rgba(255,200,61,.7);transform:rotate(45deg);flex:none;align-self:center}
+/* --- stats: bigger, brighter numbers --- */
+.stat b{font-size:23px;background:linear-gradient(120deg,#fff,var(--gold) 75%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 12px rgba(255,200,61,.35))}
+:root[data-theme=light] .stat b{background:linear-gradient(120deg,#0b1630,#b45f00 80%);-webkit-background-clip:text;background-clip:text}
+.tic{border-radius:16px;box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 6px 16px rgba(0,0,0,.25)}
+/* --- assistant robot: premium violet-cyan, pulsing halo --- */
+.fab{background:linear-gradient(135deg,#8b5cf6,#06b6d4);box-shadow:0 10px 30px rgba(124,58,237,.5),inset 0 1px 0 rgba(255,255,255,.35);border:1px solid rgba(255,255,255,.28);animation:fabp4 3s ease-in-out infinite}
+@keyframes fabp4{0%,100%{box-shadow:0 10px 30px rgba(124,58,237,.5),0 0 0 0 rgba(139,92,246,.45)}50%{box-shadow:0 12px 36px rgba(6,182,212,.55),0 0 0 12px rgba(139,92,246,0)}}
+.botp{border-radius:22px;box-shadow:0 24px 60px rgba(0,0,0,.55),0 0 0 1px rgba(139,92,246,.25)}
+.both{background:linear-gradient(135deg,#8b5cf6,#06b6d4)}
+/* --- join banner: hero-grade gradient edge --- */
+.join{background:linear-gradient(var(--card),var(--card)) padding-box,linear-gradient(120deg,var(--gold),var(--pk),var(--cy)) border-box}
+/* --- footer breathing room --- */
+.foot{padding:44px 10px 30px;font-size:12.5px}
+@media(prefers-reduced-motion:reduce){.photo img{animation:none}.hero::before,.hero::after{animation:none}}
