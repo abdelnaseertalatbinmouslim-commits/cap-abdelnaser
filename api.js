@@ -10,6 +10,7 @@ async function live() {
   const sb = createClient(C.SUPABASE_URL, C.SUPABASE_ANON_KEY);
   const T = (t, s = '*') => sb.from(t).select(s);
   return {
+    async signed(p, secs = 600) { const { data: { session } } = await sb.auth.getSession(); if (!session) throw new Error('no session'); const r = await fetch(C.SUPABASE_URL + '/storage/v1/object/sign/library/' + p, { method: 'POST', headers: { apikey: C.SUPABASE_ANON_KEY, Authorization: 'Bearer ' + session.access_token, 'Content-Type': 'application/json' }, body: JSON.stringify({ expiresIn: secs }) }); const j = await r.json().catch(() => ({})); if (!r.ok || !j.signedURL) throw new Error(j.message || j.error || 'sign failed'); return C.SUPABASE_URL + '/storage/v1' + j.signedURL; },
     async me() { const { data: { user } } = await sb.auth.getUser(); if (!user) return null; return ok(await T('profiles', 'id,phone,full_name,email,avatar,role,status,followed_channel,year').eq('id', user.id).single()); },
     async signUp(phone, pass, name, year) { ok(await sb.auth.signUp({ email: emailOf(phone), password: pass, options: { data: { full_name: name, year } } })); },
     async setStudentYear(id, y) { ok(await sb.rpc('set_student_year', { p_id: id, p_year: y })); },
